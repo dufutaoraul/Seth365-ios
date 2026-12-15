@@ -18,6 +18,29 @@ jobs:
           xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk iphonesimulator \
             -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error|warning: unre|BUILD|\*\*" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: 模拟器里装上、打开、截图
+        run: |
+          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP"
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]( Pro)? \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "模拟器 $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          # 第一遍：全新用户
+          xcrun simctl launch "$DEV" com.futuremind2075.Seth365; sleep 15
+          xcrun simctl io "$DEV" screenshot shots/new-user-home.png
+          # 第二遍：装作老用户（先清掉判定结果，再留一个旧版写过的键）
+          xcrun simctl terminate "$DEV" com.futuremind2075.Seth365
+          xcrun simctl spawn "$DEV" defaults delete com.futuremind2075.Seth365 isLegacyUser || true
+          xcrun simctl spawn "$DEV" defaults write com.futuremind2075.Seth365 hasSeenShortcutsGuide -bool true
+          xcrun simctl launch "$DEV" com.futuremind2075.Seth365; sleep 15
+          xcrun simctl io "$DEV" screenshot shots/legacy-user-home.png
+          xcrun simctl spawn "$DEV" defaults read com.futuremind2075.Seth365 | head -30
+      - name: 留下截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
       - name: 留下完整日志
         if: always()
         uses: actions/upload-artifact@v4
