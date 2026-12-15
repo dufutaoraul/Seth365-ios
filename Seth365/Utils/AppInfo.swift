@@ -36,58 +36,53 @@ enum AppInfo {
         Bundle.main.bundleIdentifier ?? "com.futuremind2075.Seth365"
     }
 
-    /// 内置壁纸信息
+    /// 内置壁纸信息（如 "2026.12: 248张, 2027.1: 248张"）
     static var bundledWallpaperInfo: String {
-        // 检查各月份的壁纸数量
-        var info: [String] = []
-
-        // 2025年12月
-        if let path = Bundle.main.resourcePath {
-            let dec2025Path = "\(path)/Wallpapers/25/12"
-            if let files = try? FileManager.default.contentsOfDirectory(atPath: dec2025Path) {
-                let heicCount = files.filter { $0.hasSuffix(".heic") }.count
-                if heicCount > 0 {
-                    info.append("2025.12: \(heicCount)张")
-                }
-            }
-
-            // 2026年各月
-            for month in 1...12 {
-                let monthStr = String(format: "%02d", month)
-                let monthPath = "\(path)/Wallpapers/26/\(monthStr)"
-                if let files = try? FileManager.default.contentsOfDirectory(atPath: monthPath) {
-                    let heicCount = files.filter { $0.hasSuffix(".heic") }.count
-                    if heicCount > 0 {
-                        info.append("2026.\(month): \(heicCount)张")
-                    }
-                }
-            }
-        }
-
+        let info = bundledWallpaperCounts().map { "\($0.year).\($0.month): \($0.count)张" }
         return info.isEmpty ? "暂无内置壁纸" : info.joined(separator: ", ")
     }
 
     /// 内置壁纸总数
     static var totalBundledWallpapers: Int {
-        var total = 0
+        bundledWallpaperCounts().reduce(0) { $0 + $1.count }
+    }
 
-        if let path = Bundle.main.resourcePath {
-            // 2025年12月
-            let dec2025Path = "\(path)/Wallpapers/25/12"
-            if let files = try? FileManager.default.contentsOfDirectory(atPath: dec2025Path) {
-                total += files.filter { $0.hasSuffix(".heic") }.count
+    /// 遍历 Bundle 里 Wallpapers/ 下实际存在的「年/月」目录（如 Wallpapers/27/03），
+    /// 统计每个目录里的壁纸数量（.heic 和 .webp 都算）
+    /// - Returns: 按年月升序的 (年, 月, 张数)，只含张数大于 0 的目录
+    private static func bundledWallpaperCounts() -> [(year: Int, month: Int, count: Int)] {
+        guard let resourcePath = Bundle.main.resourcePath else { return [] }
+        let fileManager = FileManager.default
+        let rootPath = "\(resourcePath)/Wallpapers"
+
+        guard let yearDirs = try? fileManager.contentsOfDirectory(atPath: rootPath) else { return [] }
+
+        var result: [(year: Int, month: Int, count: Int)] = []
+        for yearDir in yearDirs {
+            // 只认数字命名的年份目录（年后两位，如 26、27）
+            guard let yearPrefix = Int(yearDir),
+                  let monthDirs = try? fileManager.contentsOfDirectory(atPath: "\(rootPath)/\(yearDir)") else {
+                continue
             }
-
-            // 2026年各月
-            for month in 1...12 {
-                let monthStr = String(format: "%02d", month)
-                let monthPath = "\(path)/Wallpapers/26/\(monthStr)"
-                if let files = try? FileManager.default.contentsOfDirectory(atPath: monthPath) {
-                    total += files.filter { $0.hasSuffix(".heic") }.count
+            for monthDir in monthDirs {
+                // 只认数字命名的月份目录（如 01、12）
+                guard let month = Int(monthDir),
+                      let files = try? fileManager.contentsOfDirectory(atPath: "\(rootPath)/\(yearDir)/\(monthDir)") else {
+                    continue
+                }
+                let count = files.filter { isWallpaperFile($0) }.count
+                if count > 0 {
+                    result.append((year: 2000 + yearPrefix, month: month, count: count))
                 }
             }
         }
 
-        return total
+        return result.sorted { ($0.year, $0.month) < ($1.year, $1.month) }
+    }
+
+    /// 是否是壁纸图片文件（内置格式：.heic 或 .webp）
+    private static func isWallpaperFile(_ fileName: String) -> Bool {
+        let lowercased = fileName.lowercased()
+        return lowercased.hasSuffix(".heic") || lowercased.hasSuffix(".webp")
     }
 }

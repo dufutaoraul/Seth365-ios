@@ -86,7 +86,7 @@ enum DateRangeOption: String, AppEnum {
             .today: DisplayRepresentation(title: "仅今天", subtitle: "只从今天的8张壁纸中选择"),
             .lastThreeDays: DisplayRepresentation(title: "最近3天", subtitle: "从最近3天的壁纸中随机选择"),
             .lastSevenDays: DisplayRepresentation(title: "最近7天", subtitle: "从最近7天的壁纸中随机选择"),
-            .allUnlocked: DisplayRepresentation(title: "所有已解锁", subtitle: "从所有已解锁的壁纸中随机选择")
+            .allUnlocked: DisplayRepresentation(title: "所有已解锁", subtitle: "从2026年12月起所有已解锁的壁纸中随机选择")
         ]
     }
 
@@ -258,47 +258,44 @@ struct GetTodayWallpaperIntent: AppIntent {
             throw GetWallpaperError.imageConversionFailed
         }
 
-        // 使用 .png 扩展名因为数据格式是 PNG
-        let outputFileName = wallpaper.fileName.replacingOccurrences(of: ".heic", with: ".png")
+        // 使用 .png 扩展名因为数据格式是 PNG（内置可能是 .heic 或 .webp，统一换成 .png）
+        let outputFileName = "\(wallpaper.baseName).png"
         let file = IntentFile(data: imageData, filename: outputFileName, type: .png)
         appLog(.success, "快捷指令执行完成, 返回文件: \(outputFileName) (\(imageData.count / 1024)KB)", source: logSource)
 
         return .result(value: file)
     }
 
-    /// 根据日期范围获取随机日期
+    /// 根据日期范围获取随机日期（只从 2026-12-01 之后且已解锁的日子里挑，见 DateRangeOption.randomSwitchableDate）
     private func getRandomDate(for range: DateRangeOption) -> Date {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
+        range.randomSwitchableDate()
+    }
+}
 
-        switch range {
-        case .preferred:
-            // 不应该到达这里，因为调用前已经转换过了
-            return today
+// MARK: - 日期范围 → 随机日期（两个 Intent 共用）
 
-        case .today:
-            return today
-
+extension DateRangeOption {
+    /// 按日期范围随机挑一天
+    /// 无论新老用户，一律只从 2026-12-01 之后且已解锁的日子里挑（这些图都在安装包里，不依赖网络）
+    func randomSwitchableDate() -> Date {
+        let candidates: [Date]
+        switch self {
+        case .preferred, .today:
+            // .preferred 不应该到达这里（调用前已经转换过），按「仅今天」处理
+            candidates = DateUtils.switchableDates(lastDays: 1)
         case .lastThreeDays:
-            let daysBack = Int.random(in: 0...2)
-            return calendar.date(byAdding: .day, value: -daysBack, to: today) ?? today
-
+            candidates = DateUtils.switchableDates(lastDays: 3)
         case .lastSevenDays:
-            let daysBack = Int.random(in: 0...6)
-            return calendar.date(byAdding: .day, value: -daysBack, to: today) ?? today
-
+            candidates = DateUtils.switchableDates(lastDays: 7)
         case .allUnlocked:
-            // 从2025年12月1日到今天随机选择
-            let startDate = DateUtils.date(year: 2025, month: 12, day: 1) ?? today
-            let startDay = calendar.startOfDay(for: startDate)
-
-            if let daysBetween = calendar.dateComponents([.day], from: startDay, to: today).day,
-               daysBetween > 0 {
-                let randomDays = Int.random(in: 0...daysBetween)
-                return calendar.date(byAdding: .day, value: -randomDays, to: today) ?? today
-            }
-            return today
+            candidates = DateUtils.switchableDates()
         }
+
+        if let date = candidates.randomElement() {
+            return date
+        }
+        // 窗口内没有可用日子（如今天已晚于结束日）：退回到最后一个可用日子；再没有就用今天
+        return DateUtils.switchableDates().last ?? DateUtils.today()
     }
 }
 
@@ -431,38 +428,9 @@ struct SaveWallpaperToPhotosIntent: AppIntent {
         }
     }
 
-    /// 根据日期范围获取随机日期
+    /// 根据日期范围获取随机日期（只从 2026-12-01 之后且已解锁的日子里挑，见 DateRangeOption.randomSwitchableDate）
     private func getRandomDate(for range: DateRangeOption) -> Date {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        switch range {
-        case .preferred:
-            // 不应该到达这里，因为调用前已经转换过了
-            return today
-
-        case .today:
-            return today
-
-        case .lastThreeDays:
-            let daysBack = Int.random(in: 0...2)
-            return calendar.date(byAdding: .day, value: -daysBack, to: today) ?? today
-
-        case .lastSevenDays:
-            let daysBack = Int.random(in: 0...6)
-            return calendar.date(byAdding: .day, value: -daysBack, to: today) ?? today
-
-        case .allUnlocked:
-            let startDate = DateUtils.date(year: 2025, month: 12, day: 1) ?? today
-            let startDay = calendar.startOfDay(for: startDate)
-
-            if let daysBetween = calendar.dateComponents([.day], from: startDay, to: today).day,
-               daysBetween > 0 {
-                let randomDays = Int.random(in: 0...daysBetween)
-                return calendar.date(byAdding: .day, value: -randomDays, to: today) ?? today
-            }
-            return today
-        }
+        range.randomSwitchableDate()
     }
 }
 

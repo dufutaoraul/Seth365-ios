@@ -11,7 +11,7 @@ import Combine
 
 /// 日历视图模型
 class CalendarViewModel: ObservableObject {
-    /// 2026 年的所有月份
+    /// 所有可用月份（起始月 … 今天所在月，可跨年）
     @Published var months: [Date] = []
 
     /// 当前显示的月份索引
@@ -40,9 +40,9 @@ class CalendarViewModel: ObservableObject {
         scrollToCurrentMonth()
     }
 
-    /// 加载 2026 年的所有月份
+    /// 加载所有可用月份
     private func loadMonths() {
-        months = DateUtils.getMonthsIn2026()
+        months = DateUtils.getAllAvailableMonths()
     }
 
     /// 滚动到当前月份
@@ -146,17 +146,16 @@ class CalendarViewModel: ObservableObject {
     /// 切换到上一个月
     func previousMonth() {
         guard currentMonthIndex > 0 else {
-            // 已经是第一个月（2025年12月）
+            // 已经是第一个月（起始日所在月）
             navigationAlertMessage = "calendar.nav.past".localized
             showNavigationAlert = true
             return
         }
 
         let targetMonth = months[currentMonthIndex - 1]
-        let targetComp = DateUtils.calendar.dateComponents([.year, .month], from: targetMonth)
 
-        // 检查是否早于2025年12月
-        if targetComp.year! < 2025 || (targetComp.year == 2025 && targetComp.month! < 12) {
+        // 检查是否早于起始日所在月
+        if DateUtils.isMonthBeforeStart(targetMonth) {
             navigationAlertMessage = "calendar.nav.past".localized
             showNavigationAlert = true
             return
@@ -193,9 +192,8 @@ class CalendarViewModel: ObservableObject {
     var canGoPrevious: Bool {
         guard currentMonthIndex > 0 else { return false }
         let targetMonth = months[currentMonthIndex - 1]
-        let targetComp = DateUtils.calendar.dateComponents([.year, .month], from: targetMonth)
-        // 不能早于2025年12月
-        return !(targetComp.year! < 2025 || (targetComp.year == 2025 && targetComp.month! < 12))
+        // 不能早于起始日所在月
+        return !DateUtils.isMonthBeforeStart(targetMonth)
     }
 
     /// 是否可以切换到下一个月

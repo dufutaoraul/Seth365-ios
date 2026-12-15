@@ -90,7 +90,7 @@ struct DayCell: View {
 
         // 未解锁的日期
         DayCell(item: DayItem(
-            date: DateUtils.date(year: 2026, month: 12, day: 31),
+            date: DateUtils.endDate,
             isPlaceholder: false
         )) {
             print("Tapped future")

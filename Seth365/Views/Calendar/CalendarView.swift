@@ -2,12 +2,12 @@
 //  CalendarView.swift
 //  Seth365
 //
-//  2026年日历主视图
+//  日历主视图
 //
 
 import SwiftUI
 
-/// 2026年日历主视图
+/// 日历主视图
 struct CalendarView: View {
     @StateObject private var viewModel = CalendarViewModel()
 

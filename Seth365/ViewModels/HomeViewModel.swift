@@ -98,8 +98,8 @@ class HomeViewModel: ObservableObject {
     var canGoPrevious: Bool {
         guard currentMonthIndex > 0 else { return false }
         let targetMonth = months[currentMonthIndex - 1]
-        let targetComp = DateUtils.calendar.dateComponents([.year, .month], from: targetMonth)
-        return !(targetComp.year! < 2025 || (targetComp.year == 2025 && targetComp.month! < 12))
+        // 不能早于起始日所在月
+        return !DateUtils.isMonthBeforeStart(targetMonth)
     }
 
     /// 是否可以切换到下一个月
@@ -171,8 +171,8 @@ class HomeViewModel: ObservableObject {
         if DateUtils.cellState(for: today) == .unlocked {
             selectedDate = today
         } else {
-            // 否则选中最后一个已解锁的日期
-            selectedDate = DateUtils.launchDate
+            // 否则选中最近一个可看的日子（今天晚于结束日时为结束日，早于起始日时为起始日）
+            selectedDate = DateUtils.latestUnlockedDate()
         }
 
         loadWallpapers()

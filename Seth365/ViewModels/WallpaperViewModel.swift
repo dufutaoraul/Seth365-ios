@@ -103,7 +103,9 @@ class WallpaperViewModel: ObservableObject {
             loadingStates[key] = false
         } catch {
             loadingStates[key] = false
-            errorMessage = "加载失败: \(error.localizedDescription)"
+            // 不在安装包里的图（如 2026 年 11 月及以前）要联网下载，失败多半是没网
+            print("🖼️ 加载失败: \(key) - \(error.localizedDescription)")
+            errorMessage = "wallpaper.load.failed.network".localized
         }
     }
 

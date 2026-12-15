@@ -33,8 +33,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         appLog(.info, "App 启动完成", source: "AppDelegate")
 
-        // 恢复之前的下载任务
-        BackgroundDownloadManager.shared.resumePendingDownloads()
+        // 新版不再批量下载壁纸：不再恢复旧版留下的后台下载任务，
+        // 而是把它们全部取消，避免升级后继续在后台下载几个 G 的图
+        BackgroundDownloadManager.shared.cancelAllDownloads()
 
         return true
     }

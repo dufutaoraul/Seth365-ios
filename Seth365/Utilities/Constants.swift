@@ -12,7 +12,7 @@ enum Constants {
     /// App 相关常量
     enum App {
         static let name = "Seth365"
-        static let year = 2026
+        // 起止日期见 DateUtils（legacyUserStartDate / newUserStartDate / endDate）
         static let wallpapersPerDay = 8
     }
 

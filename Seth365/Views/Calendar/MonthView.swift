@@ -49,7 +49,7 @@ struct MonthView: View {
 
 #Preview {
     let viewModel = CalendarViewModel()
-    let monthDate = DateUtils.getMonthsIn2026()[0] // 2026年1月
+    let monthDate = DateUtils.getAllAvailableMonths().first ?? Date() // 第一个可用月份
     let days = viewModel.getDaysForMonth(monthDate)
 
     return MonthView(monthDate: monthDate, days: days) { date in

@@ -39,6 +39,7 @@
 "wallpaper.save.success.message" = "Image saved to Photos.\n\nTo set as wallpaper:\n1. Open Photos app\n2. Find the saved image\n3. Tap Share button\n4. Choose \"Use as Wallpaper\"";
 "wallpaper.save.failed" = "Save Failed";
 "wallpaper.save.go_set" = "Set as Wallpaper";
+"wallpaper.load.failed.network" = "This day's wallpapers need to be downloaded. Please check your internet connection and try again.";
 
 // MARK: - Settings Page
 "settings.title" = "Settings";
@@ -158,7 +159,7 @@
 "range.seven_days" = "Last 7 Days";
 "range.seven_days.hint" = "Randomly select from 56 wallpapers of last 7 days";
 "range.all" = "All Unlocked";
-"range.all.hint" = "Randomly select from all unlocked wallpapers";
+"range.all.hint" = "Randomly select from all unlocked wallpapers since December 2026";
 "range.custom" = "Custom";
 "range.custom.hint" = "Randomly select from custom selected dates";
 
@@ -167,13 +168,13 @@
 "storage.check_update" = "Check for Updates";
 
 // MARK: - About
-"about.year_value" = "2026";
+"about.year_value" = "2026 - 2027";
 "about.daily_count_value" = "8";
 
 // MARK: - Splash Screen
 "splash.loading" = "Preparing...";
 "splash.ready" = "Ready";
-"splash.subtitle" = "2026 Calendar Wallpapers";
+"splash.subtitle" = "Daily Calendar Wallpapers";
 
 // MARK: - Download Progress
 "download.progress" = "Downloaded";

@@ -181,7 +181,8 @@ struct SettingsView: View {
                     HStack {
                         Text("settings.about.period".localized)
                         Spacer()
-                        Text("2025.12.21 - 2026.12.31")
+                        // 按新老用户显示起止日期（老用户从 2025.12.21 起，新用户从 2026.12.01 起）
+                        Text(DateUtils.availablePeriodText)
                             .foregroundColor(.secondary)
                     }
 

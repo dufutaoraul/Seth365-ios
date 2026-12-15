@@ -41,12 +41,31 @@ struct Wallpaper: Identifiable, Equatable, Hashable {
         Calendar.current.component(.day, from: date)
     }
 
-    /// 文件名
-    /// 统一格式: "{年后两位}.{月}.{日}.{类型}.heic"
-    /// 示例: "25.12.21.CS1.heic", "26.1.15.EH2.heic"
+    /// 从这一年起，内置图和远程图都用 .webp
+    /// 更早的年份：内置 .heic、远程 .png（保持旧版现状）
+    static let webpStartYear = 2027
+
+    /// 是否使用 WebP 格式（按年份区分）
+    var usesWebP: Bool {
+        year >= Wallpaper.webpStartYear
+    }
+
+    /// 不含扩展名的文件名，如 "26.1.15.EH2"、"27.3.8.CS1"
+    var baseName: String {
+        let yearPrefix = year % 100  // 如 25、26、27
+        return "\(yearPrefix).\(month).\(day).\(language.rawValue)\(orientation.rawValue)\(index)"
+    }
+
+    /// 内置文件扩展名：2027 年起 webp，之前 heic
+    var bundleFileExtension: String {
+        usesWebP ? "webp" : "heic"
+    }
+
+    /// 文件名（内置格式，也用作缓存键）
+    /// 格式: "{年后两位}.{月}.{日}.{类型}.{heic|webp}"
+    /// 示例: "25.12.21.CS1.heic", "26.1.15.EH2.heic", "27.1.1.CS1.webp"
     var fileName: String {
-        let yearPrefix = year % 100  // 25 或 26
-        return "\(yearPrefix).\(month).\(day).\(language.rawValue)\(orientation.rawValue)\(index).heic"
+        "\(baseName).\(bundleFileExtension)"
     }
 
     /// 本地缓存路径
@@ -76,16 +95,15 @@ struct Wallpaper: Identifiable, Equatable, Hashable {
 
     /// 兼容旧代码的 bundlePath（不含扩展名）
     var bundlePath: String {
-        return fileName.replacingOccurrences(of: ".heic", with: "")
+        baseName
     }
 
-    /// 远程文件名（R2 存储使用 PNG 格式）
+    /// 远程文件名（2026 年及以前 R2 上是 .png；2027 年起是 .webp）
     var remoteFileName: String {
-        let yearPrefix = year % 100
-        return "\(yearPrefix).\(month).\(day).\(language.rawValue)\(orientation.rawValue)\(index).png"
+        "\(baseName).\(usesWebP ? "webp" : "png")"
     }
 
-    /// 远程 URL（R2 存储使用 PNG 格式）
+    /// 远程 URL（扩展名按年份区分，见 remoteFileName）
     var remoteURL: URL? {
         R2Config.wallpaperURL(year: year, month: month, fileName: remoteFileName)
     }
@@ -171,9 +189,8 @@ struct Wallpaper: Identifiable, Equatable, Hashable {
 // MARK: - 日期扩展
 
 extension Wallpaper {
-    /// 检查日期是否在 2026 年内
-    var isIn2026: Bool {
-        let year = Calendar.current.component(.year, from: date)
-        return year == 2026
+    /// 检查日期是否在当前用户的可看范围内
+    var isInAvailableRange: Bool {
+        DateUtils.isInAvailableRange(date)
     }
 }

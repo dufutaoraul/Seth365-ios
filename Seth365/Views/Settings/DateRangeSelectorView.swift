@@ -15,31 +15,33 @@ struct DateRangeSelectorView: View {
     // 当前选中的日期集合
     @State private var selectedDates: Set<Date> = []
 
-    // 展开状态
+    // 展开状态（键 = 年 * 100 + 月，如 202612、202701，跨年也不会撞）
     @State private var expandedMonths: Set<Int> = []
 
-    // 当前年份（2025年12月测试，2026年正式）
-    private let currentYear: Int
-    private let availableMonths: [Int]
+    // 可选的年月（只含 2026-12 起有可用日子的月份，可跨年）
+    private let availableMonths: [YearMonth]
+
+    /// 年月
+    struct YearMonth: Hashable {
+        let year: Int
+        let month: Int
+
+        /// 展开状态用的键
+        var key: Int { year * 100 + month }
+    }
 
     init() {
-        let calendar = Calendar.current
-        let today = Date()
-        let year = calendar.component(.year, from: today)
-        let month = calendar.component(.month, from: today)
-
-        if year == 2025 && month == 12 {
-            // 测试模式
-            currentYear = 2025
-            availableMonths = [12]
-        } else if year == 2026 {
-            // 正式模式
-            currentYear = 2026
-            availableMonths = Array(1...month)
-        } else {
-            currentYear = 2026
-            availableMonths = [1]
+        // 按自动换壁纸可用的日子（2026-12-01 之后且已解锁）分组出年月，保持升序
+        var months: [YearMonth] = []
+        for date in DateUtils.switchableDates() {
+            let comp = DateUtils.calendar.dateComponents([.year, .month], from: date)
+            guard let year = comp.year, let month = comp.month else { continue }
+            let item = YearMonth(year: year, month: month)
+            if months.last != item {
+                months.append(item)
+            }
         }
+        availableMonths = months
     }
 
     var body: some View {
@@ -47,7 +49,7 @@ struct DateRangeSelectorView: View {
             List {
                 // MARK: - 快速选择
                 Section("快速选择") {
-                    quickSelectButton("今天", dates: [Date()])
+                    quickSelectButton("今天", dates: lastNDays(1))
                     quickSelectButton("最近 3 天", dates: lastNDays(3))
                     quickSelectButton("最近 7 天", dates: lastNDays(7))
                     quickSelectButton("全部已解锁", dates: allUnlockedDates())
@@ -55,20 +57,20 @@ struct DateRangeSelectorView: View {
 
                 // MARK: - 按月份选择
                 Section("按月份选择") {
-                    ForEach(availableMonths, id: \.self) { month in
+                    ForEach(availableMonths, id: \.self) { item in
                         MonthSelectionView(
-                            year: currentYear,
-                            month: month,
+                            year: item.year,
+                            month: item.month,
                             selectedDates: $selectedDates,
-                            isExpanded: expandedMonths.contains(month)
+                            isExpanded: expandedMonths.contains(item.key)
                         )
                         .contentShape(Rectangle())
                         .onTapGesture {
                             withAnimation {
-                                if expandedMonths.contains(month) {
-                                    expandedMonths.remove(month)
+                                if expandedMonths.contains(item.key) {
+                                    expandedMonths.remove(item.key)
                                 } else {
-                                    expandedMonths.insert(month)
+                                    expandedMonths.insert(item.key)
                                 }
                             }
                         }
@@ -127,47 +129,24 @@ struct DateRangeSelectorView: View {
 
     // MARK: - 辅助方法
 
+    /// 最近 N 天（含今天）里能用于自动换壁纸的日子（2026-12-01 之后且已解锁）
     private func lastNDays(_ n: Int) -> [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var dates: [Date] = []
-        for i in 0..<n {
-            if let date = calendar.date(byAdding: .day, value: -i, to: today) {
-                dates.append(date)
-            }
-        }
-        return dates
+        DateUtils.switchableDates(lastDays: n)
     }
 
+    /// 所有能用于自动换壁纸的日子（2026-12-01 之后且已解锁）
     private func allUnlockedDates() -> [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var dates: [Date] = []
-
-        // 从起始日期到今天
-        var startDate: Date
-        if currentYear == 2025 {
-            startDate = DateUtils.date(year: 2025, month: 12, day: 1) ?? today
-        } else {
-            startDate = DateUtils.date(year: 2026, month: 1, day: 1) ?? today
-        }
-
-        var currentDate = calendar.startOfDay(for: startDate)
-        while currentDate <= today {
-            dates.append(currentDate)
-            currentDate = calendar.date(byAdding: .day, value: 1, to: currentDate) ?? today
-        }
-
-        return dates
+        DateUtils.switchableDates()
     }
 
     private func loadSavedSelection() {
-        selectedDates = settings.customSelectedDates
+        // 旧版存的自定义日期可能早于 2026-12-01，只保留现在还能用的
+        selectedDates = settings.customSelectedDates.filter { DateUtils.isSwitchableDate($0) }
         // 如果没有自定义选择，使用默认的切换范围
         if selectedDates.isEmpty {
             switch settings.switchDateRange {
             case .today:
-                selectedDates = Set([Calendar.current.startOfDay(for: Date())])
+                selectedDates = Set(lastNDays(1))
             case .lastThreeDays:
                 selectedDates = Set(lastNDays(3))
             case .lastSevenDays:
@@ -176,13 +155,13 @@ struct DateRangeSelectorView: View {
                 selectedDates = Set(allUnlockedDates())
             case .custom:
                 // 自定义模式但没有日期，默认选择今天
-                selectedDates = Set([Calendar.current.startOfDay(for: Date())])
+                selectedDates = Set(lastNDays(1))
             }
         }
     }
 
     private func saveSelection() {
-        settings.customSelectedDates = selectedDates
+        settings.customSelectedDates = selectedDates.filter { DateUtils.isSwitchableDate($0) }
         settings.switchDateRange = .custom
     }
 }
@@ -197,7 +176,6 @@ struct MonthSelectionView: View {
 
     private var monthDates: [Date] {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
         var dates: [Date] = []
 
         var components = DateComponents()
@@ -213,8 +191,8 @@ struct MonthSelectionView: View {
             components.day = day
             if let date = calendar.date(from: components) {
                 let startOfDay = calendar.startOfDay(for: date)
-                // 只包含已解锁的日期（不超过今天）
-                if startOfDay <= today {
+                // 只包含能用于自动换壁纸的日期（2026-12-01 之后、已解锁、不晚于结束日）
+                if DateUtils.isSwitchableDate(startOfDay) {
                     dates.append(startOfDay)
                 }
             }
@@ -236,7 +214,8 @@ struct MonthSelectionView: View {
         VStack(alignment: .leading, spacing: 12) {
             // 月份标题行
             HStack {
-                Text("\(month)月")
+                // 跨年（2026年12月、2027年各月）时要带上年份才分得清
+                Text(verbatim: "\(year)年\(month)月")
                     .font(.headline)
 
                 Spacer()

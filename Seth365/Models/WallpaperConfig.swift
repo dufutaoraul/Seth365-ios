@@ -46,15 +46,20 @@ struct WallpaperConfig: Codable {
 
     // MARK: - 默认配置（网络不可用时使用）
 
-    /// 默认配置（硬编码，作为后备）
-    /// v1.3.1: 更新为全年 3008 张壁纸
-    static let fallback = WallpaperConfig(
-        version: 2,
-        lastUpdated: "2026-01-12",
-        startDate: "2025-12-21",
-        endDate: "2026-12-31",
-        totalCount: 3008
-    )
+    /// 默认配置（作为后备）：起止日期取自 DateUtils（老用户起始日 … 结束日）
+    /// 注意：新版已不再按配置批量下载壁纸，这里只作兜底
+    static let fallback: WallpaperConfig = {
+        let start = DateUtils.legacyUserStartDate
+        let end = DateUtils.endDate
+        let days = (DateUtils.calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
+        return WallpaperConfig(
+            version: 2,
+            lastUpdated: "2026-12-15",
+            startDate: DateUtils.formatDayString(start),
+            endDate: DateUtils.formatDayString(end),
+            totalCount: days * Constants.App.wallpapersPerDay
+        )
+    }()
 }
 
 // MARK: - 配置获取服务

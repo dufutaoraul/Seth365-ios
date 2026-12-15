@@ -2,7 +2,7 @@
 //  WallpaperPreloadService.swift
 //  Seth365
 //
-//  壁纸预加载服务 - 基于 R2 配置的智能同步（支持后台下载）
+//  壁纸预加载服务（新版起不再批量下载，只保留状态接口；单张图按需联网见 ImageCacheService）
 //
 
 import Foundation
@@ -99,269 +99,44 @@ class WallpaperPreloadService: ObservableObject {
 
     // MARK: - 主同步方法
 
-    /// 预加载壁纸（基于 R2 配置的智能同步，支持后台下载）
+    /// 预加载壁纸
+    /// 新版起不再批量下载：2026年12月和2027年的图都内置在安装包里，
+    /// 更早的图（只有老用户能看）在翻看时按需联网取一张、存进缓存（见 ImageCacheService.getOrDownloadImage）。
+    /// 这里直接报告「已就绪」，不发起任何下载，也不留下转圈状态。
     @MainActor
     func preloadWallpapers() async {
-        isLoading = true
-        progress = 0.0
-        downloadedCount = 0
-        hasError = false
-        errorMessage = ""
-        statusMessage = "正在获取配置..."
-
-        // 1. 获取远程配置
-        let config = await WallpaperConfigService.shared.fetchConfig()
-
-        // 2. 检查版本号
-        let localVersion = UserDefaultsManager.shared.wallpaperVersion
-
-        if config.version == localVersion && localVersion > 0 {
-            statusMessage = "壁纸已是最新版本"
-            isLoading = false
-            return
-        }
-
-        // 3. 根据配置生成壁纸列表
-        let allWallpapers = generateWallpaperList(from: config)
-        appLog(.info, "配置日期范围: \(config.startDate) ~ \(config.endDate)，共 \(allWallpapers.count) 张", source: "Preload")
-
-        // 4. 检查哪些需要下载
-        // 检查是否有壁纸
-        guard !allWallpapers.isEmpty else {
-            statusMessage = "没有可用的壁纸"
-            isLoading = false
-            return
-        }
-
-        // 打印缓存目录路径（调试用）
-        if let sampleWallpaper = allWallpapers.first {
-            let cachePath = ImageCacheService.shared.cacheURL(for: sampleWallpaper).deletingLastPathComponent().path
-            appLog(.debug, "缓存目录: \(cachePath)", source: "Preload")
-        }
-
-        let bundledWallpapers = allWallpapers.filter { $0.isInBundle }
-        let cachedWallpapers = allWallpapers.filter { !$0.isInBundle && isCached($0) }
-        let wallpapersToDownload = allWallpapers.filter { !$0.isInBundle && !isCached($0) }
-
-        appLog(.info, "壁纸统计: 内置=\(bundledWallpapers.count), 已缓存=\(cachedWallpapers.count), 需下载=\(wallpapersToDownload.count)", source: "Preload")
-
-        totalCount = wallpapersToDownload.count
-
-        if wallpapersToDownload.isEmpty {
-            statusMessage = "所有壁纸已准备就绪 (\(allWallpapers.count) 张)"
-            // 更新本地版本号
-            UserDefaultsManager.shared.wallpaperVersion = config.version
-            isLoading = false
-            return
-        }
-
-        statusMessage = "正在后台下载壁纸 (0/\(wallpapersToDownload.count))...可切换到其他应用"
-
-        // 5. 使用后台下载管理器下载壁纸
-        // 设置完成回调
-        backgroundDownloader.onAllDownloadsComplete = { [weak self] in
-            Task { @MainActor in
-                // 更新本地版本号
-                UserDefaultsManager.shared.wallpaperVersion = config.version
-                self?.statusMessage = "下载完成 (\(wallpapersToDownload.count) 张)"
-                appLog(.info, "后台下载全部完成", source: "Preload")
-            }
-        }
-
-        // 启动后台下载
-        backgroundDownloader.startDownloading(wallpapers: wallpapersToDownload)
-
-        // 注意：这里不再等待下载完成，下载会在后台继续
-        // 进度通过 Combine 订阅自动更新
+        markReadyWithoutDownloading()
     }
 
-    /// 预加载壁纸（前台同步模式，用于需要等待完成的场景）
+    /// 预加载壁纸（前台同步模式）——同样不再批量下载，直接报告「已就绪」
     @MainActor
     func preloadWallpapersSync() async {
-        isLoading = true
-        progress = 0.0
-        downloadedCount = 0
-        hasError = false
-        errorMessage = ""
-        statusMessage = "正在获取配置..."
-
-        // 1. 获取远程配置
-        let config = await WallpaperConfigService.shared.fetchConfig()
-
-        // 2. 检查版本号
-        let localVersion = UserDefaultsManager.shared.wallpaperVersion
-
-        if config.version == localVersion && localVersion > 0 {
-            statusMessage = "壁纸已是最新版本"
-            isLoading = false
-            return
-        }
-
-        // 3. 根据配置生成壁纸列表
-        let allWallpapers = generateWallpaperList(from: config)
-
-        // 4. 检查哪些需要下载
-        guard !allWallpapers.isEmpty else {
-            statusMessage = "没有可用的壁纸"
-            isLoading = false
-            return
-        }
-
-        let bundledWallpapers = allWallpapers.filter { $0.isInBundle }
-        let cachedWallpapers = allWallpapers.filter { !$0.isInBundle && isCached($0) }
-        let wallpapersToDownload = allWallpapers.filter { !$0.isInBundle && !isCached($0) }
-
-        totalCount = wallpapersToDownload.count
-
-        if wallpapersToDownload.isEmpty {
-            statusMessage = "所有壁纸已准备就绪 (\(allWallpapers.count) 张)"
-            UserDefaultsManager.shared.wallpaperVersion = config.version
-            isLoading = false
-            return
-        }
-
-        statusMessage = "正在同步壁纸 (0/\(wallpapersToDownload.count))..."
-
-        // 5. 前台同步下载
-        var successCount = 0
-        var failedCount = 0
-
-        for (index, wallpaper) in wallpapersToDownload.enumerated() {
-            do {
-                _ = try await ImageCacheService.shared.getOrDownloadImage(for: wallpaper)
-                successCount += 1
-            } catch {
-                failedCount += 1
-                appLog(.error, "下载失败: \(wallpaper.fileName) - \(error.localizedDescription)", source: "Preload")
-            }
-
-            downloadedCount = index + 1
-            progress = Double(downloadedCount) / Double(totalCount)
-
-            if downloadedCount % 10 == 0 || downloadedCount == totalCount {
-                statusMessage = "正在同步壁纸 (\(downloadedCount)/\(totalCount))..."
-            }
-        }
-
-        // 6. 更新本地版本号
-        UserDefaultsManager.shared.wallpaperVersion = config.version
-
-        if failedCount > 0 {
-            hasError = true
-            errorMessage = "\(failedCount) 张壁纸下载失败"
-            statusMessage = "同步完成（\(successCount) 成功，\(failedCount) 失败）"
-        } else {
-            statusMessage = "同步完成（\(bundledWallpapers.count + cachedWallpapers.count) 张已有 + \(successCount) 张新下载）"
-        }
-
-        isLoading = false
+        markReadyWithoutDownloading()
     }
 
     // MARK: - 检查待下载资源
 
     /// 检查待下载的壁纸数量和大小（不实际下载）
+    /// 新版不再批量下载，固定返回 0 张
     /// - Returns: (count: 待下载数量, size: 估算大小字符串)
     @MainActor
     func checkPendingDownloads() async -> (count: Int, size: String) {
-        // 1. 获取远程配置
-        let config = await WallpaperConfigService.shared.fetchConfig()
-
-        // 2. 检查版本号
-        let localVersion = UserDefaultsManager.shared.wallpaperVersion
-
-        if config.version == localVersion && localVersion > 0 {
-            // 版本相同，无需下载
-            return (0, "0 MB")
-        }
-
-        // 3. 根据配置生成壁纸列表
-        let allWallpapers = generateWallpaperList(from: config)
-
-        // 4. 计算需要下载的壁纸数量
-        let wallpapersToDownload = allWallpapers.filter { !$0.isInBundle && !isCached($0) }
-        let count = wallpapersToDownload.count
-
-        if count == 0 {
-            return (0, "0 MB")
-        }
-
-        // 5. 估算下载大小（每张高清壁纸平均约 1.5MB）
-        let estimatedMB = Double(count) * 1.5
-        let sizeString: String
-        if estimatedMB >= 1024 {
-            let gb = estimatedMB / 1024.0
-            sizeString = String(format: "%.1f GB", gb)
-        } else {
-            sizeString = String(format: "%.0f MB", estimatedMB)
-        }
-
-        return (count, sizeString)
+        return (0, "0 MB")
     }
 
     // MARK: - 辅助方法
 
-    /// 根据配置生成壁纸列表
-    private func generateWallpaperList(from config: WallpaperConfig) -> [Wallpaper] {
-        guard let startDate = config.startDateParsed,
-              let endDate = config.endDateParsed else {
-            appLog(.error, "配置日期解析失败，使用默认范围", source: "Preload")
-            return generateFallbackWallpaperList()
-        }
-
-        var wallpapers: [Wallpaper] = []
-        var currentDate = startDate
-
-        while currentDate <= endDate {
-            wallpapers.append(contentsOf: Wallpaper.allWallpapers(for: currentDate))
-            currentDate = Calendar.current.date(byAdding: .day, value: 1, to: currentDate) ?? endDate
-        }
-
-        return wallpapers
-    }
-
-    /// 生成默认壁纸列表（网络不可用时）
-    /// v1.3.1: 更新为全年 3008 张壁纸
-    private func generateFallbackWallpaperList() -> [Wallpaper] {
-        let calendar = Calendar.current
-        var wallpapers: [Wallpaper] = []
-
-        // 2025年12月（12月21日 - 12月31日）
-        var dec2025Components = DateComponents()
-        dec2025Components.year = 2025
-        dec2025Components.month = 12
-        for day in 21...31 {
-            dec2025Components.day = day
-            if let date = calendar.date(from: dec2025Components) {
-                wallpapers.append(contentsOf: Wallpaper.allWallpapers(for: date))
-            }
-        }
-
-        // 2026年全年（1月 - 12月）
-        let daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-        for month in 1...12 {
-            var components = DateComponents()
-            components.year = 2026
-            components.month = month
-            for day in 1...daysInMonth[month - 1] {
-                components.day = day
-                if let date = calendar.date(from: components) {
-                    wallpapers.append(contentsOf: Wallpaper.allWallpapers(for: date))
-                }
-            }
-        }
-
-        return wallpapers
-    }
-
-    /// 检查壁纸是否已缓存
-    private func isCached(_ wallpaper: Wallpaper) -> Bool {
-        let cacheURL = ImageCacheService.shared.cacheURL(for: wallpaper)
-        let exists = FileManager.default.fileExists(atPath: cacheURL.path)
-        // 调试：检查缓存状态
-        if !exists {
-            appLog(.debug, "未缓存: \(wallpaper.cacheKey) -> \(cacheURL.path)", source: "Preload")
-        }
-        return exists
+    /// 把状态复位为「已就绪、无下载」
+    @MainActor
+    private func markReadyWithoutDownloading() {
+        isLoading = false
+        progress = 0.0
+        downloadedCount = 0
+        totalCount = 0
+        hasError = false
+        errorMessage = ""
+        statusMessage = "壁纸已就绪"
+        appLog(.info, "新版不再批量下载壁纸，跳过预加载", source: "Preload")
     }
 
     /// 仅预加载今日壁纸

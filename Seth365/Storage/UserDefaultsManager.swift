@@ -28,6 +28,39 @@ class UserDefaultsManager: ObservableObject {
         static let customSelectedDates = "customSelectedDates"
         static let displayMode = "displayMode"
         static let wallpaperVersion = "wallpaperVersion"
+        static let isLegacyUser = "isLegacyUser"
+
+        /// 旧版（2026 年版）写过的键：只要有任意一个存在，就说明升级前装过旧版
+        static let legacyMarkerKeys = [
+            lastOpenedDate,
+            wallpaperVersion,
+            hasSeenShortcutsGuide,
+            preferredLanguage,
+            preferredOrientation,
+            displayMode,
+            switchDateRange,
+            switchRandomIndex,
+            customSelectedDates
+        ]
+    }
+
+    // MARK: - 新老用户
+
+    /// 是否老用户（升级前就装过旧版）
+    /// 第一次进入新版时判定一次，之后永久保存在 UserDefaults 的 isLegacyUser 键里
+    let isLegacyUser: Bool
+
+    /// 判定并保存「是否老用户」
+    /// ⚠️ 必须在本次启动任何代码往旧键写值之前调用（所以放在 init 的第一行）
+    private static func resolveLegacyUser(in defaults: UserDefaults) -> Bool {
+        // 已经判定过：直接读保存的结果
+        if defaults.object(forKey: Keys.isLegacyUser) != nil {
+            return defaults.bool(forKey: Keys.isLegacyUser)
+        }
+        // 第一次判定：旧版写过的任何一个键存在，就是老用户
+        let isLegacy = Keys.legacyMarkerKeys.contains { defaults.object(forKey: $0) != nil }
+        defaults.set(isLegacy, forKey: Keys.isLegacyUser)
+        return isLegacy
     }
 
     // MARK: - 偏好语言
@@ -136,6 +169,10 @@ class UserDefaultsManager: ObservableObject {
     // MARK: - 初始化
 
     private init() {
+        // 判定新老用户：必须是 init 的第一句，赶在下面「更新上次打开日期」等写入之前
+        // （init 里给 @Published 属性赋值不会触发 didSet，不会写 UserDefaults；唯一的写入是最后的 lastOpenedDate）
+        self.isLegacyUser = UserDefaultsManager.resolveLegacyUser(in: UserDefaults.standard)
+
         // 加载偏好语言（默认：全部）
         if let savedLanguage = defaults.string(forKey: Keys.preferredLanguage) {
             if savedLanguage == "all" {
@@ -204,6 +241,7 @@ class UserDefaultsManager: ObservableObject {
         defaults.removeObject(forKey: Keys.switchRandomIndex)
         defaults.removeObject(forKey: Keys.displayMode)
         // 注意：不清除 wallpaperVersion，避免重复下载
+        // 注意：不清除 isLegacyUser，新老用户身份一经判定永久不变
 
         // 重新加载默认值
         preferredLanguage = nil  // 全部
@@ -218,6 +256,8 @@ class UserDefaultsManager: ObservableObject {
 // MARK: - 切换日期范围枚举
 
 /// 壁纸切换时的日期范围
+/// 无论新老用户，实际都只从 DateUtils.switchStartDate（2026-12-01）之后且已解锁的日子里挑，
+/// 具体日期由 DateUtils.switchableDates(lastDays:) 计算
 enum SwitchDateRange: String, CaseIterable, Identifiable {
     case today = "today"                    // 仅今天（8张）
     case lastThreeDays = "lastThreeDays"    // 最近3天（24张）
@@ -257,7 +297,7 @@ enum SwitchDateRange: String, CaseIterable, Identifiable {
         case .today: return "从今天的8张壁纸中随机选择"
         case .lastThreeDays: return "从最近3天的24张壁纸中随机选择"
         case .lastSevenDays: return "从最近7天的56张壁纸中随机选择"
-        case .allUnlocked: return "从所有已解锁的壁纸中随机选择"
+        case .allUnlocked: return "从2026年12月起所有已解锁的壁纸中随机选择"
         case .custom: return "从自定义选择的日期中随机选择"
         }
     }
