@@ -1,12 +1,8 @@
-# 云端 Mac 打正式包。手动触发；upload 选 true 才会传到苹果后台（TestFlight）
+# 云端 Mac 打正式包。推一个 pack-xxx 标签只打包；推 upload-xxx 标签打包并传到苹果后台（TestFlight）
 name: release
 on:
-  workflow_dispatch:
-    inputs:
-      upload:
-        description: "打完包后上传到苹果后台"
-        type: boolean
-        default: false
+  push:
+    tags: ['pack-*', 'upload-*']
 jobs:
   release:
     runs-on: macos-15
@@ -40,7 +36,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee archive.log | grep -E "error|ARCHIVE|\*\*" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
-      - name: 导出${{ inputs.upload && '并上传' || '（不上传）' }}
+      - name: 导出${{ startsWith(github.ref_name, 'upload-') && '并上传' || '（不上传）' }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -51,7 +47,7 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>${{ inputs.upload && 'upload' || 'export' }}</string>
+            <key>destination</key><string>${{ startsWith(github.ref_name, 'upload-') && 'upload' || 'export' }}</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
