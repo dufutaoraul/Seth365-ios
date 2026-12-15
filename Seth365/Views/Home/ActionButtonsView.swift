@@ -11,7 +11,6 @@ import SwiftUI
 struct ActionButtonsView: View {
     let wallpaper: Wallpaper?
     let onSave: () -> Void
-    let onPoster: () -> Void
     var onSetWallpaper: (() -> Void)?
 
     /// 根据设备类型返回合适的按钮高度
@@ -31,7 +30,7 @@ struct ActionButtonsView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // 第一行：保存和海报按钮
+            // 第一行：保存按钮
             HStack(spacing: 12) {
                 // 保存按钮
                 Button(action: onSave) {
@@ -44,21 +43,6 @@ struct ActionButtonsView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: buttonHeight)
                     .background(Color.blue)
-                    .cornerRadius(buttonCornerRadius)
-                }
-                .disabled(wallpaper == nil)
-
-                // 生成海报按钮
-                Button(action: onPoster) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "doc.richtext")
-                        Text("wallpaper.detail.poster".localized)
-                    }
-                    .font(buttonFont)
-                    .foregroundColor(.blue)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: buttonHeight)
-                    .background(Color.blue.opacity(0.1))
                     .cornerRadius(buttonCornerRadius)
                 }
                 .disabled(wallpaper == nil)
@@ -163,7 +147,6 @@ struct InfoTag: View {
         ActionButtonsView(
             wallpaper: Wallpaper.allWallpapers(for: Date()).first,
             onSave: {},
-            onPoster: {},
             onSetWallpaper: {}
         )
     }

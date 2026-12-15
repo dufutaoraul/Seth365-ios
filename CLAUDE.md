@@ -31,7 +31,6 @@
 | 最低 iOS 版本 | iOS 16.0 |
 | 网络 | URLSession（原生） |
 | 图片缓存 | NSCache + FileManager（原生） |
-| 二维码检测 | Vision Framework（原生） |
 | 快捷指令 | App Intents Framework |
 | 第三方依赖 | 无 |
 
@@ -122,9 +121,6 @@ Seth365/
     │   │   ├── WallpaperCard.swift
     │   │   └── WallpaperDetailView.swift
     │   │
-    │   ├── Poster/
-    │   │   └── PosterEditorView.swift  # 海报编辑器（可调整红框）
-    │   │
     │   └── Settings/
     │       ├── SettingsView.swift
     │       └── ShortcutsGuideView.swift
@@ -132,13 +128,11 @@ Seth365/
     ├── ViewModels/
     │   ├── HomeViewModel.swift          # v1.2.0 新增
     │   ├── CalendarViewModel.swift
-    │   ├── WallpaperViewModel.swift
-    │   └── PosterViewModel.swift
+    │   └── WallpaperViewModel.swift
     │
     ├── Services/
     │   ├── NetworkService.swift
     │   ├── ImageCacheService.swift          # 图片缓存（含更新检测）
-    │   ├── QRCodeDetectionService.swift
     │   └── WallpaperPreloadService.swift    # 壁纸预加载服务
     │
     ├── Utils/
@@ -146,8 +140,7 @@ Seth365/
     │   └── AppInfo.swift                    # 应用版本信息工具
     │
     ├── Storage/
-    │   ├── UserDefaultsManager.swift
-    │   └── QRCodeStorage.swift
+    │   └── UserDefaultsManager.swift
     │
     ├── Intents/
     │   ├── GetWallpaperIntent.swift      # 获取壁纸 Intent
@@ -205,7 +198,7 @@ Seth365/
 - [x] UserDefaultsManager 偏好存储
 - [x] ShortcutsGuideView 快捷指令引导
 - [x] 底部 TabBar 导航（日历/今日/设置）
-- [x] 我的二维码设置入口
+- [x] ~~我的二维码设置入口~~（已于 2026-12-09 取消）
 - [x] 壁纸切换设置（日期范围、随机序号）
 
 ### 阶段 6: Shortcuts 集成 ✅ 完成
@@ -215,7 +208,7 @@ Seth365/
 - [x] 语言/方向/日期范围/随机选项参数
 - [x] 使用偏好设置选项
 
-### 阶段 7: 海报生成 ✅ 完成
+### 阶段 7: 海报生成 ⛔ 已于 2026-12-09 整体取消（壁纸本身已印官方二维码，相关代码已全部删除，以下仅作历史记录）
 - [x] QRCodeDetectionService 二维码检测（Vision Framework）
 - [x] QRCodeStorage 用户二维码存储
 - [x] PosterViewModel 海报视图模型
@@ -267,7 +260,7 @@ Seth365/
 - [x] FilterTabsView 筛选标签组件
 - [x] WallpaperPageView 壁纸大图轮播
 - [x] ThumbnailScrollView 缩略图滚动条
-- [x] ActionButtonsView 操作按钮（保存/海报/设置壁纸）
+- [x] ActionButtonsView 操作按钮（保存/设置壁纸；海报按钮已于 2026-12-09 取消）
 - [x] 点击大图进入全屏详情视图
 - [x] 保存成功后显示"去设置壁纸"按钮
 - [x] 月份导航限制（不能超出已解锁范围）
@@ -343,6 +336,7 @@ iOS **没有公开 API** 允许 App 直接设置壁纸。解决方案：
 | 2026-01-12 | 禁用脚本沙盒 | ENABLE_USER_SCRIPT_SANDBOXING = NO |
 | 2026-01-12 | 配置版本优先级 | 本地 fallback 版本 > R2 远程版本时使用本地 |
 | 2026-01-14 | v1.3.2 修复壁纸加载 | WallpaperViewModel 添加 @MainActor 确保主线程更新 |
+| 2026-12-09 | 取消「换成自己的二维码 / 生成海报」整套功能 | 壁纸右下角已印官方二维码；删除 QRCodeDetectionService、QRCodeStorage、PosterViewModel、PosterEditorView 及全部入口、文案，并去掉相册读取权限（NSPhotoLibraryUsageDescription），保留相册写入权限 |
 
 ---
 

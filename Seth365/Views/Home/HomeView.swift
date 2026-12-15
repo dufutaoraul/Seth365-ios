@@ -79,7 +79,6 @@ struct HomeView: View {
                     ActionButtonsView(
                         wallpaper: viewModel.currentWallpaper,
                         onSave: { viewModel.saveCurrentWallpaper() },
-                        onPoster: { viewModel.openPosterEditor() },
                         onSetWallpaper: { viewModel.openPhotosApp() }
                     )
                     .padding(.bottom, 16)
@@ -88,11 +87,6 @@ struct HomeView: View {
             .navigationTitle("Seth365")
             .navigationBarTitleDisplayMode(.inline)
             .animation(.easeInOut(duration: 0.3), value: showCalendar)
-            .sheet(isPresented: $viewModel.showPosterEditor) {
-                if let image = viewModel.posterImage {
-                    PosterEditorView(wallpaperImage: image)
-                }
-            }
             .fullScreenCover(isPresented: $showDetailView) {
                 if let wallpaper = viewModel.currentWallpaper {
                     WallpaperDetailView(

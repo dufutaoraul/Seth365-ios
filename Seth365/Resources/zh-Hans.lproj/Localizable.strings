@@ -35,40 +35,13 @@
 
 // MARK: - 壁纸详情
 "wallpaper.detail.save" = "保存";
-"wallpaper.detail.poster" = "生成海报";
 "wallpaper.save.success" = "保存成功";
 "wallpaper.save.success.message" = "图片已保存到相册。\n\n设置壁纸方法：\n1. 打开「照片」App\n2. 找到刚保存的图片\n3. 点击分享按钮\n4. 选择「用作壁纸」";
 "wallpaper.save.failed" = "保存失败";
 "wallpaper.save.go_set" = "去设置壁纸";
 
-// MARK: - 海报编辑器
-"poster.title" = "生成海报";
-"poster.generate" = "生成海报";
-"poster.detecting" = "正在检测二维码位置...";
-"poster.qr.set" = "已设置二维码";
-"poster.qr.not_set" = "未设置二维码";
-"poster.qr.hint" = "拖动红框调整位置，捏合调整大小";
-"poster.qr.go_settings" = "请先在「设置」中上传二维码";
-"poster.detected" = "已识别到原图二维码位置";
-"poster.not_detected" = "未识别到二维码，使用默认位置";
-"poster.tip" = "提示：拖动移动位置 | 双指捏合调整大小";
-"poster.no_qr.title" = "请先设置二维码";
-"poster.no_qr.message" = "请先在「设置」中上传你的二维码图片";
-"poster.no_qr.go" = "去设置";
-"poster.save.success" = "保存成功";
-"poster.save.success.message" = "海报已保存到相册";
-
 // MARK: - 设置页面
 "settings.title" = "设置";
-"settings.my_qr" = "我的二维码";
-"settings.qr.set" = "已设置二维码";
-"settings.qr.not_set" = "未设置二维码";
-"settings.qr.hint" = "生成海报时会替换壁纸中的二维码";
-"settings.qr.select" = "选择二维码";
-"settings.qr.change" = "更换二维码";
-"settings.qr.delete" = "删除二维码";
-"settings.qr.delete.title" = "删除二维码";
-"settings.qr.delete.message" = "确定要删除已保存的二维码吗？";
 
 "settings.preferences" = "壁纸偏好";
 "settings.preferences.hint" = "选择「全部」可同时显示中英文或横竖版壁纸";

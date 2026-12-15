@@ -49,7 +49,7 @@ class HomeViewModel: ObservableObject {
     @Published var showNavigationAlert = false
     @Published var navigationAlertMessage = ""
 
-    @Published var showPosterEditor = false
+    /// 当前壁纸图片缓存（供详情视图使用；原海报功能已于 2026-12-09 取消，变量名沿用）
     @Published var posterImage: UIImage?
 
     @Published var showSaveAlert = false
@@ -227,22 +227,6 @@ class HomeViewModel: ObservableObject {
     private func loadWallpapers() {
         allWallpapers = Wallpaper.allWallpapers(for: selectedDate)
         currentWallpaperIndex = 0
-    }
-
-    func openPosterEditor() {
-        guard let wallpaper = currentWallpaper else { return }
-
-        Task {
-            do {
-                let image = try await ImageCacheService.shared.getOrDownloadImage(for: wallpaper)
-                posterImage = image
-                showPosterEditor = true
-            } catch {
-                saveAlertTitle = "wallpaper.save.failed".localized
-                saveAlertMessage = error.localizedDescription
-                showSaveAlert = true
-            }
-        }
     }
 
     func saveCurrentWallpaper() {

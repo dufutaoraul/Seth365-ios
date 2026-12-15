@@ -83,44 +83,15 @@ enum L10n {
         }
 
         static let detailSave = "wallpaper.detail.save".localized
-        static let detailPoster = "wallpaper.detail.poster".localized
         static let saveSuccess = "wallpaper.save.success".localized
         static let saveSuccessMessage = "wallpaper.save.success.message".localized
         static let saveFailed = "wallpaper.save.failed".localized
         static let goSet = "wallpaper.save.go_set".localized
     }
 
-    // MARK: - Poster
-    enum Poster {
-        static let title = "poster.title".localized
-        static let generate = "poster.generate".localized
-        static let detecting = "poster.detecting".localized
-        static let qrSet = "poster.qr.set".localized
-        static let qrNotSet = "poster.qr.not_set".localized
-        static let qrHint = "poster.qr.hint".localized
-        static let qrGoSettings = "poster.qr.go_settings".localized
-        static let detected = "poster.detected".localized
-        static let notDetected = "poster.not_detected".localized
-        static let tip = "poster.tip".localized
-        static let noQrTitle = "poster.no_qr.title".localized
-        static let noQrMessage = "poster.no_qr.message".localized
-        static let noQrGo = "poster.no_qr.go".localized
-        static let saveSuccess = "poster.save.success".localized
-        static let saveSuccessMessage = "poster.save.success.message".localized
-    }
-
     // MARK: - Settings
     enum Settings {
         static let title = "settings.title".localized
-        static let myQr = "settings.my_qr".localized
-        static let qrSet = "settings.qr.set".localized
-        static let qrNotSet = "settings.qr.not_set".localized
-        static let qrHint = "settings.qr.hint".localized
-        static let qrSelect = "settings.qr.select".localized
-        static let qrChange = "settings.qr.change".localized
-        static let qrDelete = "settings.qr.delete".localized
-        static let qrDeleteTitle = "settings.qr.delete.title".localized
-        static let qrDeleteMessage = "settings.qr.delete.message".localized
         static let preferences = "settings.preferences".localized
         static let language = "settings.language".localized
         static let orientation = "settings.orientation".localized

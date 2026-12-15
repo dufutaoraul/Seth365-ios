@@ -1,0 +1,26 @@
+# 云端 Mac 编译检查：只验证代码能编过，不签名、不上传
+name: build-check
+on:
+  push:
+    branches: [v2027]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 版本
+        run: xcodebuild -version && xcodebuild -list -project Seth365.xcodeproj
+      - name: 编译（模拟器，不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk iphonesimulator \
+            -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error|warning: unre|BUILD|\*\*" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: 留下完整日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

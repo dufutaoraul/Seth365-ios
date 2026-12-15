@@ -6,22 +6,12 @@
 //
 
 import SwiftUI
-import PhotosUI
 
 /// 设置页面
 struct SettingsView: View {
     @ObservedObject private var userDefaults = UserDefaultsManager.shared
     @StateObject private var updateService = AppUpdateService.shared
     @State private var showShortcutsGuide = false
-    @State private var showQRCodePicker = false
-    @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var userQRCode: UIImage? = QRCodeStorage.shared.getUserQRCode()
-    @State private var showDeleteQRCodeAlert = false
-
-    /// 刷新二维码状态（从存储重新加载）
-    private func refreshQRCodeState() {
-        userQRCode = QRCodeStorage.shared.getUserQRCode()
-    }
 
     var body: some View {
         NavigationStack {
@@ -77,27 +67,6 @@ struct SettingsView: View {
                     Button("好的") { }
                 } message: {
                     Text("显示模式已更改为「\(userDefaults.displayMode.displayName)」")
-                }
-
-                // MARK: - 我的二维码
-                Section {
-                    qrCodeRow
-
-                    // 选择/更换按钮
-                    Button(action: { showQRCodePicker = true }) {
-                        Label(userQRCode != nil ? "settings.qr.change".localized : "settings.qr.select".localized, systemImage: "photo.on.rectangle")
-                    }
-
-                    // 删除按钮
-                    if userQRCode != nil {
-                        Button(role: .destructive, action: { showDeleteQRCodeAlert = true }) {
-                            Label("settings.qr.delete".localized, systemImage: "trash")
-                        }
-                    }
-                } header: {
-                    Text("settings.my_qr".localized)
-                } footer: {
-                    Text("settings.qr.hint".localized)
                 }
 
                 // MARK: - 自动换壁纸
@@ -258,33 +227,6 @@ struct SettingsView: View {
             .sheet(isPresented: $showShortcutsGuide) {
                 ShortcutsGuideView()
             }
-            .photosPicker(
-                isPresented: $showQRCodePicker,
-                selection: $selectedPhotoItem,
-                matching: .images
-            )
-            .onChange(of: selectedPhotoItem) { newValue in
-                Task {
-                    if let data = try? await newValue?.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data) {
-                        QRCodeStorage.shared.saveUserQRCode(image)
-                        userQRCode = image
-                    }
-                }
-            }
-            .alert("settings.qr.delete.title".localized, isPresented: $showDeleteQRCodeAlert) {
-                Button("common.cancel".localized, role: .cancel) { }
-                Button("common.delete".localized, role: .destructive) {
-                    QRCodeStorage.shared.deleteUserQRCode()
-                    userQRCode = nil
-                }
-            } message: {
-                Text("settings.qr.delete.message".localized)
-            }
-            .onAppear {
-                // 每次页面出现时刷新二维码状态，确保与其他页面同步
-                refreshQRCodeState()
-            }
         }
     }
 
@@ -319,57 +261,6 @@ struct SettingsView: View {
         formatter.unitsStyle = .abbreviated
         formatter.locale = Locale.current
         return formatter.localizedString(for: date, relativeTo: Date())
-    }
-
-    // MARK: - 二维码行
-
-    /// 根据设备类型返回合适的二维码预览尺寸
-    private var qrCodePreviewSize: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? 80 : 50
-    }
-
-    private var qrCodeRow: some View {
-        Button(action: { showQRCodePicker = true }) {
-            HStack {
-                // 二维码预览
-                if let qrCode = userQRCode {
-                    Image(uiImage: qrCode)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: qrCodePreviewSize, height: qrCodePreviewSize)
-                        .cornerRadius(8)
-                } else {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.gray.opacity(0.2))
-                        .frame(width: qrCodePreviewSize, height: qrCodePreviewSize)
-                        .overlay(
-                            Image(systemName: "qrcode")
-                                .font(.title3)
-                                .foregroundColor(.gray)
-                        )
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(userQRCode != nil ? "settings.qr.set".localized : "settings.qr.not_set".localized)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
-
-                    Text("点击更换二维码")
-                        .font(.caption)
-                        .foregroundColor(.blue)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .frame(minHeight: 44) // 确保最小触摸目标
-            .contentShape(Rectangle()) // 扩大点击区域
-        }
-        .buttonStyle(.plain)
     }
 }
 

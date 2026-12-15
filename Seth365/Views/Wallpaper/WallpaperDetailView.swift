@@ -19,7 +19,6 @@ struct WallpaperDetailView: View {
     @State private var showSaveError = false
     @State private var errorMessage = ""
     @State private var isSaving = false
-    @State private var showPosterEditor = false
 
     var body: some View {
         NavigationStack {
@@ -85,25 +84,6 @@ struct WallpaperDetailView: View {
                         }
                         .disabled(isSaving)
                         .foregroundColor(.white)
-
-                        // 分隔线
-                        Divider()
-                            .background(Color.gray)
-                            .frame(height: 40)
-
-                        // 生成海报按钮
-                        Button(action: { showPosterEditor = true }) {
-                            VStack(spacing: 4) {
-                                Image(systemName: "qrcode.viewfinder")
-                                    .font(.title2)
-                                Text("生成海报")
-                                    .font(.caption)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 60) // 确保足够的触摸区域
-                            .contentShape(Rectangle())
-                        }
-                        .foregroundColor(.white)
                     }
                     .background(Color.black.opacity(0.9))
                 }
@@ -148,11 +128,6 @@ struct WallpaperDetailView: View {
             Button("确定") { }
         } message: {
             Text(errorMessage)
-        }
-        .sheet(isPresented: $showPosterEditor) {
-            if let image = image {
-                PosterEditorView(wallpaperImage: image)
-            }
         }
     }
 

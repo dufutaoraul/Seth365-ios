@@ -23,7 +23,6 @@ App Store 需要以下尺寸的截图（至少需要 6.7 英寸和 6.5 英寸两
 2. **壁纸大图展示** - 展示壁纸轮播效果
 3. **设置页面** - 展示显示模式、语言选择等
 4. **快捷指令引导** - 展示自动换壁纸功能
-5. **海报生成** - 展示二维码海报功能（可选）
 
 ### 1.3 截图方法
 
@@ -63,7 +62,6 @@ Seth365 - 2026年日历壁纸
 • 日历浏览 - 直观的日历界面，轻松查看每一天的壁纸
 • 多种显示模式 - 适配黑边、白边、拉伸、裁切等6种显示方式
 • 自动换壁纸 - 配合快捷指令，实现每天自动更换壁纸
-• 海报生成 - 为壁纸添加个人二维码，制作专属海报
 • 离线可用 - 内置壁纸，无需网络也能使用
 
 【快捷指令自动化】
@@ -98,7 +96,6 @@ Seth365 - 2026 Calendar Wallpaper
 • Calendar View - Browse wallpapers by date with intuitive calendar interface
 • Display Modes - 6 display modes including fit, stretch, crop, and blur background
 • Auto Change - Use Shortcuts to automatically change wallpaper daily
-• Poster Generator - Create custom posters with your QR code
 • Offline Ready - Built-in wallpapers work without internet
 
 【Shortcuts Automation】

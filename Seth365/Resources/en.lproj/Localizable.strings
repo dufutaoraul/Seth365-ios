@@ -35,40 +35,13 @@
 
 // MARK: - Wallpaper Detail
 "wallpaper.detail.save" = "Save";
-"wallpaper.detail.poster" = "Create Poster";
 "wallpaper.save.success" = "Saved Successfully";
 "wallpaper.save.success.message" = "Image saved to Photos.\n\nTo set as wallpaper:\n1. Open Photos app\n2. Find the saved image\n3. Tap Share button\n4. Choose \"Use as Wallpaper\"";
 "wallpaper.save.failed" = "Save Failed";
 "wallpaper.save.go_set" = "Set as Wallpaper";
 
-// MARK: - Poster Editor
-"poster.title" = "Create Poster";
-"poster.generate" = "Generate Poster";
-"poster.detecting" = "Detecting QR code position...";
-"poster.qr.set" = "QR Code Set";
-"poster.qr.not_set" = "QR Code Not Set";
-"poster.qr.hint" = "Drag to move, pinch to resize";
-"poster.qr.go_settings" = "Please upload QR code in Settings first";
-"poster.detected" = "QR code position detected";
-"poster.not_detected" = "QR code not detected, using default position";
-"poster.tip" = "Tip: Drag to move | Pinch to resize";
-"poster.no_qr.title" = "Please Set QR Code First";
-"poster.no_qr.message" = "Please upload your QR code image in Settings first";
-"poster.no_qr.go" = "Go to Settings";
-"poster.save.success" = "Saved Successfully";
-"poster.save.success.message" = "Poster saved to Photos";
-
 // MARK: - Settings Page
 "settings.title" = "Settings";
-"settings.my_qr" = "My QR Code";
-"settings.qr.set" = "QR Code Set";
-"settings.qr.not_set" = "QR Code Not Set";
-"settings.qr.hint" = "Will replace QR code in wallpaper when creating poster";
-"settings.qr.select" = "Select QR Code";
-"settings.qr.change" = "Change QR Code";
-"settings.qr.delete" = "Delete QR Code";
-"settings.qr.delete.title" = "Delete QR Code";
-"settings.qr.delete.message" = "Are you sure you want to delete the saved QR code?";
 
 "settings.preferences" = "Wallpaper Preferences";
 "settings.preferences.hint" = "Select \"All\" to show both Chinese/English or Portrait/Landscape wallpapers";
