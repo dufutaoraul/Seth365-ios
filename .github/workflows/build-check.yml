@@ -52,3 +52,21 @@ jobs:
         with:
           name: build-log
           path: build.log
+  # 苹果电脑版：同一工程按 macOS SDK 编一遍（不签名），只看能不能编过
+  build-macos:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 编译（macOS，不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk macosx \
+            -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-macos.log | grep -E "error|BUILD|\*\*" || true
+          grep -q "BUILD SUCCEEDED" build-macos.log
+      - name: 留下 macOS 日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-macos
+          path: build-macos.log
