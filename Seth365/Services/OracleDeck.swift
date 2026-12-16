@@ -10,6 +10,11 @@
 
 import SwiftUI
 import ImageIO
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// 这张牌是怎么来的：决定顶部小标题和左上角按钮
 enum CardSource: Equatable {

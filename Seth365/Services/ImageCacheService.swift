@@ -6,7 +6,12 @@
 //
 
 import Foundation
-import SwiftUI  // iOS 上带出 UIKit，macOS 上带出 AppKit（UIImage 在 macOS 上见 Platform.swift）
+// UIImage 在 macOS 上是 NSImage 的别名，见 Platform.swift
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// 图片缓存服务
 actor ImageCacheService {

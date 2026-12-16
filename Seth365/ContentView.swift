@@ -8,6 +8,11 @@
 //
 
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 struct ContentView: View {
     // 调试包可用启动参数 -uiTab N 直接打开第 N 个页面（0 今日一牌、1 牌册、2 设置；云端截图自查用），正式包恒为 0
