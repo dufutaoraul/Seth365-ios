@@ -12,22 +12,41 @@ struct SettingsView: View {
     @ObservedObject private var userDefaults = UserDefaultsManager.shared
     @StateObject private var updateService = AppUpdateService.shared
     @State private var showShortcutsGuide = false
+    /// 翻牌声选择列表是否打开。调试包可用启动参数 -uiFlipSoundPicker YES 进来就打开（云端截图自查用）
+    @State private var showFlipSoundPicker: Bool = {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "uiFlipSoundPicker")
+        #else
+        return false
+        #endif
+    }()
 
     var body: some View {
         NavigationStack {
             List {
                 // MARK: - 翻牌声
                 Section {
-                    Toggle(isOn: $userDefaults.flipSoundEnabled) {
-                        Text("settings.flip_sound".localized)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                    // 一行「翻牌声 · 当前选项」，点开是选择列表
+                    Button(action: { showFlipSoundPicker = true }) {
+                        HStack {
+                            Text("settings.flip_sound".localized)
+                                .foregroundColor(Oracle.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(userDefaults.flipSoundChoice.localizedName)
+                                .foregroundColor(Oracle.inkSoft)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundColor(Oracle.inkFaint)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .tint(Oracle.gold)
+                    .buttonStyle(.plain)
                 } header: {
                     sectionHeader("settings.card".localized)
                 } footer: {
-                    Text("settings.flip_sound.hint".localized)
+                    sectionFooter("settings.flip_sound.hint".localized)
                 }
                 .listRowBackground(Oracle.panel)
 
@@ -41,16 +60,16 @@ struct SettingsView: View {
 
                     #if os(iOS)
                     // 显示模式选择器（只影响快捷指令自动换壁纸，快捷指令只有 iOS 有）
-                    Picker("显示模式", selection: $userDefaults.displayMode) {
+                    Picker("settings.display_mode".localized, selection: $userDefaults.displayMode) {
                         ForEach(WallpaperDisplayMode.allCases) { mode in
-                            Text(mode.displayName).tag(mode)
+                            Text(mode.localizedDisplayName).tag(mode)
                         }
                     }
                     #endif
                 } header: {
                     sectionHeader("settings.preferences".localized)
                 } footer: {
-                    Text("settings.preferences.hint".localized)
+                    sectionFooter("settings.preferences.hint".localized)
                 }
                 .listRowBackground(Oracle.panel)
 
@@ -71,21 +90,21 @@ struct SettingsView: View {
                         HStack {
                             Spacer()
                             Image(systemName: "checkmark.circle.fill")
-                            Text("应用此显示模式")
+                            Text("settings.display_mode.apply".localized)
                             Spacer()
                         }
                     }
                     .foregroundColor(Oracle.onGold)
                     .listRowBackground(Oracle.goldGradient)
                 } header: {
-                    sectionHeader("显示模式预览")
+                    sectionHeader("settings.display_mode.preview".localized)
                 } footer: {
-                    Text("选择显示模式后点击「应用」按钮生效")
+                    sectionFooter("settings.display_mode.apply_hint".localized)
                 }
-                .alert("已应用", isPresented: $showDisplayModeApplied) {
-                    Button("好的") { }
+                .alert("settings.display_mode.applied".localized, isPresented: $showDisplayModeApplied) {
+                    Button("common.ok".localized) { }
                 } message: {
-                    Text("显示模式已更改为「\(userDefaults.displayMode.displayName)」")
+                    Text(String(format: "settings.display_mode.applied_message".localized, userDefaults.displayMode.localizedDisplayName))
                 }
 
                 // MARK: - 自动换壁纸
@@ -105,7 +124,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("settings.shortcuts".localized)
                 } footer: {
-                    Text("settings.shortcuts.hint".localized)
+                    sectionFooter("settings.shortcuts.hint".localized)
                 }
                 .listRowBackground(Oracle.panel)
                 #endif
@@ -193,9 +212,9 @@ struct SettingsView: View {
                     sectionHeader("settings.version".localized)
                 } footer: {
                     if updateService.hasUpdate {
-                        Text("settings.version.update_available".localized)
+                        sectionFooter("settings.version.update_available".localized)
                     } else if updateService.latestVersion != nil {
-                        Text("settings.version.up_to_date".localized)
+                        sectionFooter("settings.version.up_to_date".localized)
                     }
                 }
                 .listRowBackground(Oracle.panel)
@@ -246,13 +265,16 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("settings.debug".localized)
                 } footer: {
-                    Text("settings.debug.hint".localized)
+                    sectionFooter("settings.debug.hint".localized)
                 }
                 .listRowBackground(Oracle.panel)
             }
             .scrollContentBackground(.hidden)
             .background(OracleSky())
             .navigationTitle("settings.title".localized)
+            .navigationDestination(isPresented: $showFlipSoundPicker) {
+                FlipSoundPickerView()
+            }
             #if os(iOS)
             .sheet(isPresented: $showShortcutsGuide) {
                 ShortcutsGuideView()
@@ -267,6 +289,14 @@ struct SettingsView: View {
         Text(text)
             .foregroundColor(Oracle.gold)
             .lineLimit(1)
+    }
+
+    // MARK: - 分组说明文字（可换行，macOS 上也不截成「…」）
+
+    private func sectionFooter(_ text: String) -> some View {
+        Text(text)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - 语言选择器
@@ -405,4 +435,48 @@ struct DisplayModePreviewView: View {
 
 #Preview {
     SettingsView()
+}
+
+// MARK: - 翻牌声选择列表
+
+/// 纸牌 / 钟声 / 颂钵 / 竖琴 / 关闭：点哪个立即生效并试听一次
+struct FlipSoundPickerView: View {
+    @ObservedObject private var userDefaults = UserDefaultsManager.shared
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(FlipSoundChoice.allCases) { choice in
+                    Button(action: {
+                        userDefaults.flipSoundChoice = choice
+                        FlipSound.shared.play(choice)
+                    }) {
+                        HStack {
+                            Text(choice.localizedName)
+                                .foregroundColor(Oracle.ink)
+                                .lineLimit(1)
+                            Spacer()
+                            if userDefaults.flipSoundChoice == choice {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundColor(Oracle.goldBright)
+                            }
+                        }
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } footer: {
+                Text("settings.flip_sound.hint".localized)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .listRowBackground(Oracle.panel)
+        }
+        .scrollContentBackground(.hidden)
+        .background(OracleSky())
+        .navigationTitle("settings.flip_sound".localized)
+        .inlineNavigationTitle()
+    }
 }

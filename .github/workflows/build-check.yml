@@ -54,6 +54,9 @@ jobs:
           shot zh-draw $ZH -uiAutoDraw YES
           shot zh-album $ZH -uiTab 1
           shot zh-settings $ZH -uiTab 2
+          shot zh-flip-picker $ZH -uiTab 2 -uiFlipSoundPicker YES
+          shot en-settings -AppleLanguages "(en)" -uiTab 2
+          shot en-flip-picker -AppleLanguages "(en)" -uiTab 2 -uiFlipSoundPicker YES
           shot zh-big-today $ZH $BIG
           shot zh-big-album $ZH $BIG -uiTab 1
       - name: 留下截图
@@ -92,6 +95,8 @@ jobs:
           open "$APP" --args -uiTab 1; sleep 12; screencapture -x shots-mac/mac-album.png
           osascript -e 'quit app "Seth365"' || true; sleep 2
           open "$APP" --args -uiTab 2; sleep 12; screencapture -x shots-mac/mac-settings.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
+          open "$APP" --args -uiTab 2 -uiFlipSoundPicker YES; sleep 12; screencapture -x shots-mac/mac-flip-picker.png
           ls -la shots-mac
       - name: 留下 macOS 截图
         if: always()

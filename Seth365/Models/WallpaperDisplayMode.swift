@@ -29,6 +29,11 @@ enum WallpaperDisplayMode: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 本地化显示名称（设置页用；displayName 仍给快捷指令的日志用）
+    var localizedDisplayName: String {
+        "display_mode.\(rawValue)".localized
+    }
+
     var description: String {
         switch self {
         case .fitBlack: return "完整显示图片，空白处用黑色填充"

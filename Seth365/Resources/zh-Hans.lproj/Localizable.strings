@@ -230,7 +230,7 @@
 "weekday.sat" = "六";
 "settings.card" = "翻牌";
 "settings.flip_sound" = "翻牌声";
-"settings.flip_sound.hint" = "每天第一次翻牌和抽牌时轻轻响一声；手机拨到静音时不响";
+"settings.flip_sound.hint" = "点一下可以试听。手机静音时不会响。";
 "common.tip" = "提示";
 "common.ok" = "好的";
 "save.success.title" = "已保存到相册";
@@ -240,3 +240,22 @@
 "save.failed" = "保存失败";
 "save.permission.denied" = "需要相册权限才能保存图片，请在「设置 > 隐私 > 照片」中开启。";
 "desktop.done" = "已设为桌面背景";
+
+/* 翻牌声选项、设置页显示模式（2026-12-16 第二轮） */
+"flip_sound.card" = "纸牌";
+"flip_sound.bell" = "钟声";
+"flip_sound.bowl" = "颂钵";
+"flip_sound.harp" = "竖琴";
+"flip_sound.off" = "关闭";
+"settings.display_mode" = "显示模式";
+"settings.display_mode.preview" = "显示模式预览";
+"settings.display_mode.apply" = "应用此显示模式";
+"settings.display_mode.apply_hint" = "选择显示模式后点击「应用」按钮生效";
+"settings.display_mode.applied" = "已应用";
+"settings.display_mode.applied_message" = "显示模式已更改为「%@」";
+"display_mode.fitBlack" = "适配（黑边）";
+"display_mode.fitWhite" = "适配（白边）";
+"display_mode.stretch" = "拉伸";
+"display_mode.cropCenter" = "裁切（居中）";
+"display_mode.cropTop" = "裁切（顶部）";
+"display_mode.blurBackground" = "模糊背景";

@@ -29,7 +29,7 @@ class UserDefaultsManager: ObservableObject {
         static let displayMode = "displayMode"
         static let wallpaperVersion = "wallpaperVersion"
         static let isLegacyUser = "isLegacyUser"
-        static let flipSoundEnabled = "flipSoundEnabled"
+        static let flipSoundChoice = "flipSoundChoice"
 
         /// 旧版（2026 年版）写过的键：只要有任意一个存在，就说明升级前装过旧版
         static let legacyMarkerKeys = [
@@ -127,10 +127,10 @@ class UserDefaultsManager: ObservableObject {
 
     // MARK: - 翻牌声
 
-    /// 翻牌时是否播放翻牌声（默认开）
-    @Published var flipSoundEnabled: Bool {
+    /// 翻牌声选哪个（默认纸牌；off = 关闭）。字符串存 FlipSoundChoice 的 rawValue
+    @Published var flipSoundChoice: FlipSoundChoice {
         didSet {
-            defaults.set(flipSoundEnabled, forKey: Keys.flipSoundEnabled)
+            defaults.set(flipSoundChoice.rawValue, forKey: Keys.flipSoundChoice)
         }
     }
 
@@ -227,12 +227,8 @@ class UserDefaultsManager: ObservableObject {
             self.switchRandomIndex = true
         }
 
-        // 加载翻牌声开关（默认：开）
-        if defaults.object(forKey: Keys.flipSoundEnabled) != nil {
-            self.flipSoundEnabled = defaults.bool(forKey: Keys.flipSoundEnabled)
-        } else {
-            self.flipSoundEnabled = true
-        }
+        // 加载翻牌声选项（默认：纸牌）
+        self.flipSoundChoice = defaults.string(forKey: Keys.flipSoundChoice).flatMap(FlipSoundChoice.init(rawValue:)) ?? .card
 
         // 加载显示模式（默认：模糊背景）
         if let savedMode = defaults.string(forKey: Keys.displayMode),
@@ -257,7 +253,7 @@ class UserDefaultsManager: ObservableObject {
         defaults.removeObject(forKey: Keys.switchDateRange)
         defaults.removeObject(forKey: Keys.switchRandomIndex)
         defaults.removeObject(forKey: Keys.displayMode)
-        defaults.removeObject(forKey: Keys.flipSoundEnabled)
+        defaults.removeObject(forKey: Keys.flipSoundChoice)
         // 注意：不清除 wallpaperVersion，避免重复下载
         // 注意：不清除 isLegacyUser，新老用户身份一经判定永久不变
 
@@ -268,7 +264,7 @@ class UserDefaultsManager: ObservableObject {
         switchDateRange = .today
         switchRandomIndex = true
         displayMode = .blurBackground
-        flipSoundEnabled = true
+        flipSoundChoice = .card
     }
 }
 

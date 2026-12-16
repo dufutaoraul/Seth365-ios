@@ -192,9 +192,17 @@ struct TodayCardView: View {
 
     // MARK: - 这一天的 8 张小牌
 
+    /// 下方那排小牌显示哪几张：抽到的牌只显示设备里已经有图的（被抽中的那张一定显示），不为此联网；
+    /// 今日页、从牌册点进来的那一天照旧 8 张都显示
+    private var stripWallpapers: [Wallpaper] {
+        guard source == .drawn else { return wallpapers }
+        return wallpapers.filter { $0.id == selected.id || OracleDeck.hasLocalImage($0) }
+    }
+
     private var thumbStrip: some View {
-        HStack(spacing: 0) {
-            ForEach(wallpapers) { w in
+        let items = stripWallpapers
+        return HStack(spacing: 0) {
+            ForEach(items) { w in
                 let isSel = w.id == selected.id
                 let portrait = w.orientation == .portrait
                 let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -211,7 +219,7 @@ struct TodayCardView: View {
                 .frame(width: portrait ? 28 : 34, height: portrait ? 50 : 20)
                 .clipShape(shape)
                 .overlay(shape.stroke(isSel ? Oracle.goldBright : Oracle.gold.opacity(0.35), lineWidth: isSel ? 1.5 : 0.5))
-                .frame(maxWidth: .infinity, minHeight: 54)
+                .frame(maxWidth: items.count == wallpapers.count ? .infinity : 40, minHeight: 54)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if flipped && !isSel {
@@ -275,11 +283,11 @@ struct TodayCardView: View {
     }
 
     private func loadThumbs() async {
-        for w in wallpapers {
+        for w in stripWallpapers {
             if Task.isCancelled { return }
             if let t = await Self.thumbnail(for: w) {
                 thumbs[w.cacheKey] = t
-            } else if !OracleDeck.hasLocalImage(w) {
+            } else if source != .drawn && !OracleDeck.hasLocalImage(w) {
                 // 本地没有（老用户的往年日子）：联网取一次，取到后会缓存到本地，再从缓存解小图
                 do {
                     _ = try await ImageCacheService.shared.getOrDownloadImage(for: w)

@@ -230,7 +230,7 @@
 "weekday.sat" = "Sat";
 "settings.card" = "Card";
 "settings.flip_sound" = "Flip sound";
-"settings.flip_sound.hint" = "A soft sound on the first flip of the day and when drawing; silent when the phone is muted";
+"settings.flip_sound.hint" = "Tap to preview. Stays silent when your phone is muted.";
 "common.tip" = "Notice";
 "common.ok" = "OK";
 "save.success.title" = "Saved to Photos";
@@ -240,3 +240,22 @@
 "save.failed" = "Save Failed";
 "save.permission.denied" = "Photo access is needed to save images. Please enable it in Settings > Privacy > Photos.";
 "desktop.done" = "Set as desktop picture";
+
+/* 翻牌声选项、设置页显示模式（2026-12-16 第二轮） */
+"flip_sound.card" = "Cards";
+"flip_sound.bell" = "Bell";
+"flip_sound.bowl" = "Singing bowl";
+"flip_sound.harp" = "Harp";
+"flip_sound.off" = "Off";
+"settings.display_mode" = "Display Mode";
+"settings.display_mode.preview" = "Display Mode Preview";
+"settings.display_mode.apply" = "Apply This Mode";
+"settings.display_mode.apply_hint" = "Choose a display mode, then tap \"Apply\" to use it";
+"settings.display_mode.applied" = "Applied";
+"settings.display_mode.applied_message" = "Display mode changed to \"%@\"";
+"display_mode.fitBlack" = "Fit (black bars)";
+"display_mode.fitWhite" = "Fit (white bars)";
+"display_mode.stretch" = "Stretch";
+"display_mode.cropCenter" = "Crop (center)";
+"display_mode.cropTop" = "Crop (top)";
+"display_mode.blurBackground" = "Blurred background";
