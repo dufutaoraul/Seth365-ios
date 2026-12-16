@@ -347,7 +347,7 @@ iOS **没有公开 API** 允许 App 直接设置壁纸。解决方案：
 ### 9.1 构建脚本（自动）
 
 项目已配置 "Copy Wallpapers" 构建阶段，每次构建时自动执行：
-- 源路径：`${SRCROOT}/Seth365/Resources/Wallpapers`
+- 源路径：`${SRCROOT}/WallpaperAssets`（2026-12-16 从 `Seth365/Resources/Wallpapers` 移出：留在自动同步的文件夹里会被再打进一份，安装包翻倍）
 - 目标路径：`${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Wallpapers`
 
 构建日志会显示：

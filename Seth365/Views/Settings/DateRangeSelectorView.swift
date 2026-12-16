@@ -112,13 +112,13 @@ struct DateRangeSelectorView: View {
     private func quickSelectButton(_ title: String, dates: [Date]) -> some View {
         Button {
             withAnimation {
-                selectedDates = Set(dates.map { Calendar.current.startOfDay(for: $0) })
+                selectedDates = Set(dates.map { DateUtils.calendar.startOfDay(for: $0) })
             }
         } label: {
             HStack {
                 Text(title)
                 Spacer()
-                if Set(dates.map { Calendar.current.startOfDay(for: $0) }) == selectedDates {
+                if Set(dates.map { DateUtils.calendar.startOfDay(for: $0) }) == selectedDates {
                     Image(systemName: "checkmark")
                         .foregroundColor(.blue)
                 }
@@ -175,7 +175,7 @@ struct MonthSelectionView: View {
     let isExpanded: Bool
 
     private var monthDates: [Date] {
-        let calendar = Calendar.current
+        let calendar = DateUtils.calendar
         var dates: [Date] = []
 
         var components = DateComponents()
@@ -270,7 +270,7 @@ struct WeekSelectionView: View {
     @Binding var selectedDates: Set<Date>
 
     private var weekGroups: [[Date]] {
-        let calendar = Calendar.current
+        let calendar = DateUtils.calendar
         var groups: [[Date]] = []
         var currentWeek: [Date] = []
         var lastWeekOfYear: Int?
@@ -383,7 +383,7 @@ struct DayToggleButton: View {
     let action: () -> Void
 
     private var dayNumber: Int {
-        Calendar.current.component(.day, from: date)
+        DateUtils.calendar.component(.day, from: date)
     }
 
     /// 根据设备类型返回合适的尺寸

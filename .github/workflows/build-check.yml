@@ -20,7 +20,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
       - name: 模拟器里装上、打开、截图
         run: |
-          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP"
+          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP" "$APP/Wallpapers"; echo "包根目录散落的图片数（应为 0）：$(find "$APP" -maxdepth 1 \( -name "*.webp" -o -name "*.heic" \) | wc -l)"
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]( Pro)? \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           echo "模拟器 $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"

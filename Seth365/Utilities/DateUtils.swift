@@ -18,7 +18,8 @@ enum DateCellState {
 enum DateUtils {
     /// 共享的日历实例
     static let calendar: Calendar = {
-        var calendar = Calendar.current
+        // 固定用公历：系统设成佛历、日本历等时，年份不能跟着变（文件名、起止日都按公历年算）
+        var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.current
         return calendar
     }()

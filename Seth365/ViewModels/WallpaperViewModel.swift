@@ -40,6 +40,8 @@ class WallpaperViewModel: ObservableObject {
 
     /// 错误信息
     @Published var errorMessage: String?
+    /// 本页是否已提示过加载失败（只提示一次）
+    private var loadErrorShown = false
 
     init(date: Date) {
         self.date = date
@@ -105,7 +107,11 @@ class WallpaperViewModel: ObservableObject {
             loadingStates[key] = false
             // 不在安装包里的图（如 2026 年 11 月及以前）要联网下载，失败多半是没网
             print("🖼️ 加载失败: \(key) - \(error.localizedDescription)")
-            errorMessage = "wallpaper.load.failed.network".localized
+            // 一天 8 张同时加载，失败只提示一次，免得连弹好几次
+            if !loadErrorShown {
+                loadErrorShown = true
+                errorMessage = "wallpaper.load.failed.network".localized
+            }
         }
     }
 

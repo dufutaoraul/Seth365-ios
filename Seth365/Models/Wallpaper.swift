@@ -28,17 +28,17 @@ struct Wallpaper: Identifiable, Equatable, Hashable {
 
     /// 年份
     var year: Int {
-        Calendar.current.component(.year, from: date)
+        DateUtils.calendar.component(.year, from: date)
     }
 
     /// 月份 (1-12)
     var month: Int {
-        Calendar.current.component(.month, from: date)
+        DateUtils.calendar.component(.month, from: date)
     }
 
     /// 日期 (1-31)
     var day: Int {
-        Calendar.current.component(.day, from: date)
+        DateUtils.calendar.component(.day, from: date)
     }
 
     /// 从这一年起，内置图和远程图都用 .webp
@@ -130,7 +130,7 @@ struct Wallpaper: Identifiable, Equatable, Hashable {
     /// - Returns: 是否已解锁
     func isUnlocked(referenceDate: Date = Date()) -> Bool {
         // 只比较日期，忽略时间
-        let calendar = Calendar.current
+        let calendar = DateUtils.calendar
         let wallpaperDay = calendar.startOfDay(for: date)
         let today = calendar.startOfDay(for: referenceDate)
         return wallpaperDay <= today

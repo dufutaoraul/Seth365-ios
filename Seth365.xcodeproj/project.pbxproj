@@ -130,7 +130,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Copy Wallpapers folder to app bundle\nWALLPAPERS_SRC=\"${SRCROOT}/Seth365/Resources/Wallpapers\"\nWALLPAPERS_DST=\"${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Wallpapers\"\n\necho \"=== Copy Wallpapers Script ===\"\necho \"Source: $WALLPAPERS_SRC\"\necho \"Destination: $WALLPAPERS_DST\"\n\nif [ -d \"$WALLPAPERS_SRC\" ]; then\n    echo \"Copying Wallpapers...\"\n    rm -rf \"$WALLPAPERS_DST\"\n    cp -R \"$WALLPAPERS_SRC\" \"$WALLPAPERS_DST\"\n    COPIED=$(find \"$WALLPAPERS_DST\" -name '*.heic' | wc -l)\n    echo \"✓ Copied $COPIED wallpapers\"\nelse\n    echo \"ERROR: Wallpapers source not found!\"\n    exit 1\nfi\n";
+			shellScript = "# Copy Wallpapers folder to app bundle\nWALLPAPERS_SRC=\"${SRCROOT}/WallpaperAssets\"\nWALLPAPERS_DST=\"${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Wallpapers\"\n\necho \"=== Copy Wallpapers Script ===\"\necho \"Source: $WALLPAPERS_SRC\"\necho \"Destination: $WALLPAPERS_DST\"\n\nif [ -d \"$WALLPAPERS_SRC\" ]; then\n    echo \"Copying Wallpapers...\"\n    rm -rf \"$WALLPAPERS_DST\"\n    cp -R \"$WALLPAPERS_SRC\" \"$WALLPAPERS_DST\"\n    COPIED=$(find \"$WALLPAPERS_DST\" -type f | wc -l)\n    echo \"✓ Copied $COPIED wallpapers\"\nelse\n    echo \"ERROR: Wallpapers source not found!\"\n    exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
