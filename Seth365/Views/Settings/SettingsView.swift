@@ -12,14 +12,9 @@ struct SettingsView: View {
     @ObservedObject private var userDefaults = UserDefaultsManager.shared
     @StateObject private var updateService = AppUpdateService.shared
     @State private var showShortcutsGuide = false
-    /// 翻牌声选择列表是否打开。调试包可用启动参数 -uiFlipSoundPicker YES 进来就打开（云端截图自查用）
-    @State private var showFlipSoundPicker: Bool = {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: "uiFlipSoundPicker")
-        #else
-        return false
-        #endif
-    }()
+    /// 翻牌声选择列表是否打开。调试包可用启动参数 -uiFlipSoundPicker YES：
+    /// 先正常显示设置页，1 秒后再像用户点了那一行一样推进列表页（云端截图自查用）
+    @State private var showFlipSoundPicker = false
 
     var body: some View {
         NavigationStack {
@@ -46,7 +41,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("settings.card".localized)
                 } footer: {
-                    sectionFooter("settings.flip_sound.hint".localized)
+                    sectionFooter(FlipSoundPickerView.hintText)
                 }
                 .listRowBackground(Oracle.panel)
 
@@ -275,6 +270,13 @@ struct SettingsView: View {
             .navigationDestination(isPresented: $showFlipSoundPicker) {
                 FlipSoundPickerView()
             }
+            #if DEBUG
+            .task {
+                guard UserDefaults.standard.bool(forKey: "uiFlipSoundPicker") else { return }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                showFlipSoundPicker = true
+            }
+            #endif
             #if os(iOS)
             .sheet(isPresented: $showShortcutsGuide) {
                 ShortcutsGuideView()
@@ -442,8 +444,52 @@ struct DisplayModePreviewView: View {
 /// 纸牌 / 钟声 / 颂钵 / 竖琴 / 关闭：点哪个立即生效并试听一次
 struct FlipSoundPickerView: View {
     @ObservedObject private var userDefaults = UserDefaultsManager.shared
+    @Environment(\.dismiss) private var dismiss
+
+    /// 说明文字：苹果电脑没有「手机静音」，只说可以试听
+    static var hintText: String {
+        #if os(macOS)
+        return "settings.flip_sound.hint_mac".localized
+        #else
+        return "settings.flip_sound.hint".localized
+        #endif
+    }
 
     var body: some View {
+        #if os(macOS)
+        // 苹果电脑的窗口标题栏里不一定有返回按钮：列表上方放一行明确的「‹ 设置」，保证能退回设置页
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: { dismiss() }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("settings.title".localized)
+                        .oracleFont(14)
+                        .lineLimit(1)
+                }
+                .foregroundColor(Oracle.goldBright)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+                .overlay(Capsule().stroke(Oracle.gold.opacity(0.5), lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            choiceList
+        }
+        .background(OracleSky())
+        .navigationTitle("settings.flip_sound".localized)
+        #else
+        choiceList
+            .navigationTitle("settings.flip_sound".localized)
+            .inlineNavigationTitle()
+        #endif
+    }
+
+    private var choiceList: some View {
         List {
             Section {
                 ForEach(FlipSoundChoice.allCases) { choice in
@@ -468,7 +514,7 @@ struct FlipSoundPickerView: View {
                     .buttonStyle(.plain)
                 }
             } footer: {
-                Text("settings.flip_sound.hint".localized)
+                Text(Self.hintText)
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -476,7 +522,5 @@ struct FlipSoundPickerView: View {
         }
         .scrollContentBackground(.hidden)
         .background(OracleSky())
-        .navigationTitle("settings.flip_sound".localized)
-        .inlineNavigationTitle()
     }
 }

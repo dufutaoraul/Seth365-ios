@@ -260,3 +260,4 @@
 "display_mode.cropTop" = "裁切（顶部）";
 "display_mode.blurBackground" = "模糊背景";
 "save.downloads.done" = "已保存到「下载」文件夹";
+"settings.flip_sound.hint_mac" = "点一下可以试听。";
