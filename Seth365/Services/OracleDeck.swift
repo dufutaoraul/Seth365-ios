@@ -87,6 +87,12 @@ enum OracleDeck {
         return .portrait
     }
 
+    /// 抽牌出哪种语言：设置页明确选了就用它，否则跟界面语言走。
+    /// 不跟「上次点过哪张小牌」走：点过一次英文牌，之后就全抽成英文了（陶子 12-16 真机发现）
+    static var drawLanguage: WallpaperLanguage {
+        UserDefaultsManager.shared.preferredLanguage ?? (prefersChineseUI ? .chinese : .english)
+    }
+
     /// 进今日页时默认显示哪一种（语言、方向按偏好；第几张按上次看的）
     static var preferredKind: String {
         var index = "1"
@@ -137,7 +143,7 @@ enum OracleDeck {
         let cal = DateUtils.calendar
         let last = min(cal.startOfDay(for: today), cal.startOfDay(for: DateUtils.endDate))
         var day = cal.startOfDay(for: DateUtils.startDate)
-        let lang = preferredLanguage, orient = preferredOrientation
+        let lang = drawLanguage, orient = WallpaperOrientation.portrait
         var pool: [Date] = []
         while day <= last {
             if localKinds(on: day, language: lang, orientation: orient).isEmpty == false {
@@ -173,7 +179,7 @@ enum OracleDeck {
             candidates = pool.filter { $0 != cur }
         }
         guard let date = candidates.randomElement() else { return nil }
-        let lang = preferredLanguage, orient = preferredOrientation
+        let lang = drawLanguage, orient = WallpaperOrientation.portrait
         let index = localKinds(on: date, language: lang, orientation: orient).randomElement() ?? 1
         return Draw(date: date, kind: "\(lang.rawValue)\(orient.rawValue)\(index)", poolSize: pool.count)
     }
