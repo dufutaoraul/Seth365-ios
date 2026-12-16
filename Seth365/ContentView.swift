@@ -8,7 +8,14 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var selectedTab = 0
+    // 调试包可用启动参数 -uiTab N 直接打开第 N 个页面（云端截图自查用），正式包恒为 0
+    @State private var selectedTab: Int = {
+        #if DEBUG
+        return UserDefaults.standard.integer(forKey: "uiTab")
+        #else
+        return 0
+        #endif
+    }()
     @State private var isReady = false
     @State private var showSplash = true
     @StateObject private var preloadService = WallpaperPreloadService.shared

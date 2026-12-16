@@ -25,16 +25,17 @@ jobs:
           echo "模拟器 $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
-          # 第一遍：全新用户
-          xcrun simctl launch "$DEV" com.futuremind2075.Seth365; sleep 15
-          xcrun simctl io "$DEV" screenshot shots/new-user-home.png
-          # 第二遍：装作老用户（先清掉判定结果，再留一个旧版写过的键）
-          xcrun simctl terminate "$DEV" com.futuremind2075.Seth365
-          xcrun simctl spawn "$DEV" defaults delete com.futuremind2075.Seth365 isLegacyUser || true
-          xcrun simctl spawn "$DEV" defaults write com.futuremind2075.Seth365 hasSeenShortcutsGuide -bool true
-          xcrun simctl launch "$DEV" com.futuremind2075.Seth365; sleep 15
-          xcrun simctl io "$DEV" screenshot shots/legacy-user-home.png
-          xcrun simctl spawn "$DEV" defaults read com.futuremind2075.Seth365 | head -30
+          B=com.futuremind2075.Seth365
+          shot() { name=$1; shift; xcrun simctl terminate "$DEV" $B 2>/dev/null || true; xcrun simctl launch "$DEV" $B "$@"; sleep 14; xcrun simctl io "$DEV" screenshot "shots/$name.png"; }
+          # 新用户：月历、今日、设置
+          shot new-calendar
+          shot new-today -uiTab 1
+          shot new-settings -uiTab 2
+          shot new-calendar-back1 -uiMonthBack 1
+          # 老用户（用启动参数冒充已判定为老用户）：月历往前翻 1 个月、翻 12 个月，设置页
+          shot old-calendar-back1 -isLegacyUser YES -uiMonthBack 1
+          shot old-calendar-back12 -isLegacyUser YES -uiMonthBack 12
+          shot old-settings -isLegacyUser YES -uiTab 2
       - name: 留下截图
         if: always()
         uses: actions/upload-artifact@v4

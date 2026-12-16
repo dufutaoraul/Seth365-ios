@@ -38,6 +38,11 @@ class CalendarViewModel: ObservableObject {
     init() {
         loadMonths()
         scrollToCurrentMonth()
+        #if DEBUG
+        // 调试包可用启动参数 -uiMonthBack N 把月历往前翻 N 个月（云端截图自查用）
+        let back = UserDefaults.standard.integer(forKey: "uiMonthBack")
+        if back > 0 { currentMonthIndex = max(0, currentMonthIndex - back) }
+        #endif
     }
 
     /// 加载所有可用月份
