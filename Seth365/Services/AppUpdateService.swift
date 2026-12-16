@@ -10,6 +10,8 @@ import Combine
 
 #if os(iOS)
 import UIKit
+#elseif os(macOS)
+import AppKit
 #endif
 
 /// App Store 版本检测服务
@@ -143,20 +145,14 @@ class AppUpdateService: ObservableObject {
 
     /// 打开 App Store 页面
     func openAppStore() {
+        // 如果有检测到的 URL，使用它；否则使用 App ID 构建 URL（需要在上架后填入真实 App ID）
+        // 格式: https://apps.apple.com/cn/app/idXXXXXXXXXX，目前使用通用搜索链接
+        guard let url = appStoreURL ?? URL(string: "https://apps.apple.com/cn/app/\(AppInfo.bundleID)") else { return }
         #if os(iOS)
-        // 如果有检测到的 URL，使用它
-        if let url = appStoreURL {
-            UIApplication.shared.open(url)
-            return
-        }
-
-        // 否则使用 App ID 构建 URL（需要在上架后填入真实 App ID）
-        // 格式: https://apps.apple.com/cn/app/idXXXXXXXXXX
-        // 目前使用通用搜索链接
-        let bundleID = AppInfo.bundleID
-        if let searchURL = URL(string: "https://apps.apple.com/cn/app/\(bundleID)") {
-            UIApplication.shared.open(searchURL)
-        }
+        UIApplication.shared.open(url)
+        #elseif os(macOS)
+        // 苹果电脑上没有 UIApplication：用系统默认方式打开链接
+        NSWorkspace.shared.open(url)
         #endif
     }
 }

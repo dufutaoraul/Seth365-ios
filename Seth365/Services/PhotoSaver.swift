@@ -24,9 +24,18 @@ final class PhotoSaver: ObservableObject {
     @Published var showDesktopDone = false
     @Published var errorMessage: String?
 
-    /// 存进相册。showGuide = true 时成功后弹「怎么设成壁纸」的步骤
-    func save(image: UIImage?, showGuide guide: Bool) {
+    /// macOS：已存到「下载」文件夹的提示
+    @Published var showSavedToDownloads = false
+
+    /// 存进相册（macOS 上存到「下载」文件夹）。showGuide = true 时成功后弹「怎么设成壁纸」的步骤
+    func save(image: UIImage?, showGuide guide: Bool, wallpaper: Wallpaper) {
         guard let image, !isSaving else { return }
+        #if os(macOS)
+        // 工程开了 Hardened Runtime 却没有「照片」权限的 entitlements，存「照片」会被系统拒；
+        // 苹果电脑上改为存进「下载」文件夹并在访达里选中它
+        saveToDownloads(image: image, wallpaper: wallpaper)
+        return
+        #endif
         isSaving = true
         let status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
         if Self.canAdd(status) {
@@ -61,7 +70,7 @@ final class PhotoSaver: ObservableObject {
         #if os(macOS)
         setDesktop(image: image, wallpaper: wallpaper)
         #else
-        save(image: image, showGuide: true)
+        save(image: image, showGuide: true, wallpaper: wallpaper)
         #endif
     }
 
@@ -91,6 +100,19 @@ final class PhotoSaver: ObservableObject {
     }
 
     #if os(macOS)
+    private func saveToDownloads(image: UIImage, wallpaper: Wallpaper) {
+        guard let data = image.pngData() else { errorMessage = "save.failed".localized; return }
+        do {
+            let dir = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            let url = dir.appendingPathComponent("Seth365-\(wallpaper.baseName).png")
+            try data.write(to: url)
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            showSavedToDownloads = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     private func setDesktop(image: UIImage?, wallpaper: Wallpaper) {
         guard let image, let data = image.pngData(), let screen = NSScreen.main else { return }
         do {
@@ -133,6 +155,9 @@ private struct PhotoSaverAlerts: ViewModifier {
                 #endif
             } message: {
                 Text("save.guide.message".localized)
+            }
+            .alert("save.downloads.done".localized, isPresented: $saver.showSavedToDownloads) {
+                Button("common.ok".localized) { }
             }
             .alert("desktop.done".localized, isPresented: $saver.showDesktopDone) {
                 Button("common.ok".localized) { }

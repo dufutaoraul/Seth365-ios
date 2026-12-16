@@ -26,6 +26,11 @@ struct ContentView: View {
     @State private var route: TodayRoute = .today
     /// 每抽一次换一个，让同一天再抽到时也重新翻一次牌
     @State private var drawToken = UUID()
+    /// 已经翻开过的那次抽牌（切页签回来时直接显示翻开的，不再翻、不再响）
+    @State private var revealedDrawToken: UUID?
+    /// 「今日」是哪天；回到前台时发现过了零点就换成新的一天
+    @State private var todayDate = AppClock.today
+    @Environment(\.scenePhase) private var scenePhase
     @State private var toast: String?
     @State private var isReady = false
     @State private var showSplash = true
@@ -40,6 +45,7 @@ struct ContentView: View {
                     switch selectedTab {
                     case 1:
                         AlbumView(onDayTap: openDay)
+                            .id("album-\(DateUtils.formatDayString(todayDate))")
                     case 2:
                         SettingsView()
                     default:
@@ -76,6 +82,15 @@ struct ContentView: View {
         .tint(Oracle.gold)
         .preferredColorScheme(.dark)
         .oracleTypeLimit()
+        .onChange(of: scenePhase) { phase in
+            // 隔夜：App 挂在后台过了零点，回到前台时按新日期重建今日页（新的一天走首次翻牌）
+            guard phase == .active else { return }
+            let now = AppClock.today
+            if now != todayDate {
+                todayDate = now
+                if case .day(let d, _, _) = route, d == now { route = .today }
+            }
+        }
         .onChange(of: isReady) { newValue in
             if newValue {
                 withAnimation(.easeInOut(duration: 0.5)) {
@@ -99,17 +114,29 @@ struct ContentView: View {
     private var todayPage: some View {
         switch route {
         case .today:
-            TodayCardView(date: AppClock.today, source: .today, onDraw: drawRandom, onBackToToday: {})
-                .id("today")
+            // id 带日期：过了零点换新的一天时整页重建，标题、牌面、小图一起换
+            TodayCardView(date: todayDate, source: .today, canReveal: canReveal, onDraw: drawRandom, onBackToToday: {})
+                .id("today-\(DateUtils.formatDayString(todayDate))")
         case let .day(date, source, kind):
-            TodayCardView(date: date, source: source, initialKind: kind, onDraw: drawRandom, onBackToToday: { route = .today })
-                .id("\(DateUtils.formatDayString(date))-\(kind ?? "")-\(drawToken)")
+            let token = drawToken
+            TodayCardView(date: date, source: source, initialKind: kind,
+                          canReveal: canReveal,
+                          alreadyRevealed: source == .drawn && revealedDrawToken == token,
+                          onDraw: drawRandom,
+                          onBackToToday: { route = .today },
+                          onRevealed: { if source == .drawn { revealedDrawToken = token } })
+                .id("\(DateUtils.formatDayString(date))-\(kind ?? "")-\(token)")
         }
+    }
+
+    /// 今日页真正可见（启动页已消失）且 App 在前台，才允许开始翻牌、出声
+    private var canReveal: Bool {
+        !showSplash && scenePhase == .active
     }
 
     private func openDay(_ date: Date) {
         let day = DateUtils.calendar.startOfDay(for: date)
-        route = day == AppClock.today ? .today : .day(date: day, source: .past, kind: nil)
+        route = day == todayDate ? .today : .day(date: day, source: .past, kind: nil)
         selectedTab = 0
     }
 
@@ -117,7 +144,7 @@ struct ContentView: View {
     private func drawRandom() {
         let current: Date? = {
             switch route {
-            case .today: return AppClock.today
+            case .today: return todayDate
             case let .day(date, _, _): return date
             }
         }()

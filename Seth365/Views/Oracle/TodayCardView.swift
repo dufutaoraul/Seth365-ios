@@ -22,6 +22,12 @@ struct TodayCardView: View {
     var initialKind: String? = nil
     let onDraw: () -> Void
     let onBackToToday: () -> Void
+    /// 能不能开始翻牌：启动页已消失、今日页真正可见、App 在前台（由 ContentView 给）
+    let canReveal: Bool
+    /// 进来时这张牌已经翻过（同一次抽牌切页签回来）：直接显示翻开的，不再翻、不再响
+    let alreadyRevealed: Bool
+    /// 翻开那一刻通知外面（ContentView 用来记住「这次抽牌已经翻过」）
+    var onRevealed: () -> Void = {}
 
     private let wallpapers: [Wallpaper]
     @State private var selected: Wallpaper
@@ -36,17 +42,23 @@ struct TodayCardView: View {
     @State private var loadErrorShown = false
     @StateObject private var saver = PhotoSaver()
 
-    init(date: Date, source: CardSource, initialKind: String? = nil, onDraw: @escaping () -> Void, onBackToToday: @escaping () -> Void) {
+    init(date: Date, source: CardSource, initialKind: String? = nil,
+         canReveal: Bool, alreadyRevealed: Bool = false,
+         onDraw: @escaping () -> Void, onBackToToday: @escaping () -> Void, onRevealed: @escaping () -> Void = {}) {
         self.date = date
         self.source = source
         self.initialKind = initialKind
+        self.canReveal = canReveal
+        self.alreadyRevealed = alreadyRevealed
         self.onDraw = onDraw
         self.onBackToToday = onBackToToday
+        self.onRevealed = onRevealed
         let all = Wallpaper.allWallpapers(for: date)
         self.wallpapers = all
         let kind = initialKind ?? OracleDeck.preferredKind
         _selected = State(initialValue: all.first { OracleDeck.kind(of: $0) == kind } ?? all[0])
-        _needsRitual = State(initialValue: source == .drawn || (source == .today && !OracleDeck.isRevealed(date)))
+        _needsRitual = State(initialValue: !alreadyRevealed && (source == .drawn || (source == .today && !OracleDeck.isRevealed(date))))
+        _flipped = State(initialValue: alreadyRevealed)
     }
 
     var body: some View {
@@ -65,7 +77,8 @@ struct TodayCardView: View {
         .frame(maxWidth: .infinity)
         .task(id: OracleDeck.kind(of: selected)) { await loadMain() }
         .task { await loadThumbs() }
-        .task { await flipOnAppear() }
+        // 启动页消失、App 回到前台时 canReveal 变 true 才开始计时；中途变 false（切后台）任务被取消，回来再重新计时
+        .task(id: canReveal) { await flipWhenReady() }
         .oracleFullScreen(isPresented: $showFull) {
             FullCardView(image: mainImage) { showFull = false }
         }
@@ -237,13 +250,14 @@ struct TodayCardView: View {
     private var actionButtons: some View {
         HStack(spacing: 10) {
             OracleOutlineButton(title: "oracle.save".localized) {
-                saver.save(image: currentImage, showGuide: false)
+                saver.save(image: currentImage, showGuide: false, wallpaper: selected)
             }
             OracleGoldButton(title: "oracle.set_wallpaper".localized) {
                 saver.setAsWallpaper(image: currentImage, wallpaper: selected)
             }
         }
-        .disabled(!flipped)
+        // 牌没翻开、或图还没加载好时按钮不可点（变暗），免得点了没反应
+        .disabled(!flipped || currentImage == nil)
     }
 
     private var currentImage: UIImage? {
@@ -252,19 +266,27 @@ struct TodayCardView: View {
 
     // MARK: - 翻牌
 
-    private func flipOnAppear() async {
+    private func flipWhenReady() async {
         #if DEBUG
         // 调试包启动参数 -uiHoldBack YES：一直停在牌背（云端截「牌背未翻」用）
         if UserDefaults.standard.bool(forKey: "uiHoldBack") { return }
         #endif
-        try? await Task.sleep(nanoseconds: needsRitual ? 1_100_000_000 : 250_000_000)
-        if !flipped { reveal(withSound: needsRitual) }
+        guard canReveal, !flipped else { return }
+        do {
+            try await Task.sleep(nanoseconds: needsRitual ? 1_100_000_000 : 250_000_000)
+        } catch {
+            return      // 被取消（切走页签 / 切到后台）：不翻、不响、不记
+        }
+        guard !Task.isCancelled, canReveal, !flipped else { return }
+        reveal(withSound: needsRitual)
     }
 
     private func reveal(withSound: Bool) {
-        if withSound { FlipSound.shared.play() }
+        // 只有 App 在前台、今日页可见时才出声（canReveal 已包含这两个条件）
+        if withSound && canReveal { FlipSound.shared.play() }
         flipped = true
         if source == .today { OracleDeck.markRevealed(date) }
+        onRevealed()
     }
 
     // MARK: - 读图（读图顺序沿用 ImageCacheService：内存 → 磁盘缓存 → 安装包 → 联网）

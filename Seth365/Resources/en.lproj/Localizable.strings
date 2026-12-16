@@ -259,3 +259,4 @@
 "display_mode.cropCenter" = "Crop (center)";
 "display_mode.cropTop" = "Crop (top)";
 "display_mode.blurBackground" = "Blurred background";
+"save.downloads.done" = "Saved to the Downloads folder";
