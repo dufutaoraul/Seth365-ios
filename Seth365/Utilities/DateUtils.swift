@@ -58,7 +58,8 @@ enum DateUtils {
 
     /// 当前用户可看的起始日（按新老用户区分）
     static var startDate: Date {
-        UserDefaultsManager.shared.isLegacyUser ? legacyUserStartDate : newUserStartDate
+        // 决策 28（2026-12-16）：往年牌一律不保留，老用户也从 2026-12-01 起，不再联网看往年图
+        newUserStartDate
     }
 
     /// 获取日期的单元格状态

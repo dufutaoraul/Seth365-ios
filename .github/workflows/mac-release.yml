@@ -1,0 +1,95 @@
+# 苹果电脑正式安装包：开发者签名 + 苹果公证，做成 dmg 留在产物里（不传任何商店）。推 macsign-xxx 标签触发
+name: mac-release
+on:
+  push:
+    tags: ['macsign-*']
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      TEAM_ID: 7UDUX5663M
+    steps:
+      - uses: actions/checkout@v4
+      - name: 选最新的 Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "用 $X"; sudo xcode-select -s "$X"; xcodebuild -version
+      - name: 放好苹果密钥
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+      - name: 归档（macOS）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project Seth365.xcodeproj -scheme Seth365 -configuration Release \
+            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Seth365Mac.xcarchive" archive \
+            DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic ENABLE_HARDENED_RUNTIME=YES \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee archive-mac.log | grep -E "error|ARCHIVE|\*\*" || true
+          grep -q "ARCHIVE SUCCEEDED" archive-mac.log
+      - name: 导出（开发者签名）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > export-mac.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>developer-id</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Seth365Mac.xcarchive" \
+            -exportOptionsPlist export-mac.plist -exportPath "$RUNNER_TEMP/export-mac" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export-mac.log | tail -40
+          grep -q "EXPORT SUCCEEDED" export-mac.log
+          ls -la "$RUNNER_TEMP/export-mac"
+      - name: 做成 dmg、公证、盖章
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          APP="$RUNNER_TEMP/export-mac/Seth365.app"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|flags" || true
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          mkdir dmgroot && cp -R "$APP" dmgroot/ && ln -s /Applications dmgroot/Applications
+          DMG="Seth365Mac_v${VER}.dmg"
+          hdiutil create -volname "Seth365" -srcfolder dmgroot -ov -format UDZO "$DMG"
+          xcrun notarytool submit "$DMG" --key "$RUNNER_TEMP/keys/AuthKey.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait 2>&1 | tee notary.log
+          grep -q "status: Accepted" notary.log
+          xcrun stapler staple "$DMG"
+          spctl -a -t open --context context:primary-signature -v "$DMG" || true
+          ls -la *.dmg
+      - name: 清掉密钥
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: 留下安装包
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg-signed
+          path: "*.dmg"
+          compression-level: 0
+      - name: 留下日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-release-logs
+          path: |
+            archive-mac.log
+            export-mac.log
+            notary.log
