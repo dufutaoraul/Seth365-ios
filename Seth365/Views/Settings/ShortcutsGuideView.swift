@@ -25,8 +25,20 @@ struct ShortcutsGuideView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    // 视频教程按钮
-                    videoTutorialButton
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("先试换一次，再设定时间", systemImage: "clock.arrow.circlepath")
+                            .font(.headline)
+                            .foregroundColor(Oracle.gold)
+                        Text("只想每天翻牌，跳过这里就好。如果想让 iPhone 自动换壁纸，跟着下面两步做。")
+                        Text("① 在「快捷指令」里创建“换壁纸”，手动运行一次。")
+                        Text("② 确认墙纸换好了，再到「自动化」里选每天运行的时间。")
+                    }
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(Oracle.panel)
+                    .cornerRadius(12)
+                    .padding(.horizontal)
 
                     // 顶部重要提示
                     importantTip
@@ -46,6 +58,7 @@ struct ShortcutsGuideView: View {
                     // 内容区域
                     if selectedSection == .setup {
                         setupStepsSection
+                        videoTutorialButton
                     } else {
                         faqSection
                     }
@@ -79,10 +92,10 @@ struct ShortcutsGuideView: View {
                     .foregroundColor(.white)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("观看视频教程")
+                    Text("参考视频（旧版界面）")
                         .font(.headline)
                         .foregroundColor(.white)
-                    Text("2分钟学会设置自动换壁纸")
+                    Text("如果按钮位置有变化，请以上面的图文步骤为准")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -244,11 +257,11 @@ struct ShortcutsGuideView: View {
 
             stepView("A1", "新建快捷指令", "打开「快捷指令」App → 点击右上角「+」")
 
-            stepView("A2", "添加获取壁纸动作", "底部搜索「Seth365」→ 点击「获取 Seth365 壁纸」")
+            stepView("A2", "添加获取壁纸动作", "搜索「Seth365」，选择「获取 Seth365 壁纸」。注意别选「保存 Seth365 壁纸到相册」。")
 
             stepViewSetWallpaper
 
-            stepView("A4", "保存快捷指令", "点击顶部名称改名（如「换壁纸」）→ 点「完成」")
+            stepView("A4", "保存并试运行", "把快捷指令命名为「换壁纸」，点「完成」。轻点刚建好的指令，按提示确认权限，再看看墙纸有没有换好。")
 
             // ========== 第二部分：创建自动化 ==========
             partBHeader
@@ -257,7 +270,7 @@ struct ShortcutsGuideView: View {
 
             stepView("B2", "选择快捷指令", "动作选「运行快捷指令」→ 选择刚才创建的「换壁纸」")
 
-            stepView("B3", "完成设置", "关闭「运行前询问」→ 点击「完成」")
+            stepView("B3", "完成设置", "选择「立即运行」。如果看到的是「运行前询问」，请把它关闭。最后点「完成」。")
 
             // 打开快捷指令按钮
             Button(action: openShortcutsApp) {
@@ -613,7 +626,7 @@ struct ShortcutsGuideView: View {
             if DeviceInfo.isiOS18OrLater {
                 faqItem(
                     question: "运行时弹出错误提示？",
-                    answer: "这是 iOS 18 的已知问题，壁纸其实已经换好了。\n\n关闭错误提示：设置 → 屏幕使用时间 → 查看所有活动 → 滑到底部「通知」→ 快捷指令 → 关闭",
+                    answer: "先看看墙纸有没有换好。如果没换，打开「快捷指令」，手动运行一次「换壁纸」。根据提示检查权限，并确认「设定墙纸照片」用的是上一步获取的壁纸。",
                     isHighlighted: true
                 )
             }
