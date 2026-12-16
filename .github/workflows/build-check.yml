@@ -97,6 +97,9 @@ jobs:
           open "$APP" --args -uiTab 2; sleep 12; screencapture -x shots-mac/mac-settings.png
           osascript -e 'quit app "Seth365"' || true; sleep 2
           open "$APP" --args -uiTab 2 -uiFlipSoundPicker YES; sleep 12; screencapture -x shots-mac/mac-flip-picker.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
+          open "$APP" --args -uiTab 0 -AppleLanguages '(zh-Hans)'; sleep 15; screencapture -x shots-mac/mac-today-zh.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
           ls -la shots-mac
       - name: 留下 macOS 截图
         if: always()
@@ -111,3 +114,23 @@ jobs:
         with:
           name: build-log-macos
           path: build-macos.log
+      # 苹果电脑安装包：正式配置编一遍，做成 dmg 留在这次运行的产物里（没有开发者签名，不上传任何地方）
+      - name: 打苹果电脑安装包（dmg，未签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk macosx \
+            -configuration Release build CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build-rel" 2>&1 | tee build-macos-release.log | grep -E "error|BUILD|\*\*" || true
+          grep -q "BUILD SUCCEEDED" build-macos-release.log
+          APP=$(find build-rel -name "Seth365.app" -not -path "*iphone*" | head -1); echo "$APP"
+          lipo -archs "$APP/Contents/MacOS/Seth365"
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"); echo "版本 $VER"
+          codesign --force --deep -s - "$APP"
+          mkdir dmgroot && cp -R "$APP" dmgroot/ && ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "Seth365" -srcfolder dmgroot -ov -format UDZO "Seth365Mac_v${VER}.dmg"
+          ls -la *.dmg
+      - name: 留下苹果电脑安装包
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: "*.dmg"
+          compression-level: 0
