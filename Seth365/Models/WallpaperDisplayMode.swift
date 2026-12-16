@@ -40,3 +40,10 @@ enum WallpaperDisplayMode: String, CaseIterable, Identifiable {
         }
     }
 }
+
+// MARK: - 通知名称（原在 Views/Home/WallpaperPageView.swift，该目录已删）
+
+extension Notification.Name {
+    /// 设置页点「应用此显示模式」时发出
+    static let displayModeChanged = Notification.Name("displayModeChanged")
+}

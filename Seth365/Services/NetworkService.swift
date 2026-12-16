@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import UIKit
+import SwiftUI  // iOS 上带出 UIKit，macOS 上带出 AppKit（UIImage 在 macOS 上见 Platform.swift）
 
 /// 网络服务错误
 enum NetworkError: Error, LocalizedError {

@@ -5,6 +5,7 @@
 //  图片处理服务（显示模式处理）
 //
 
+#if os(iOS)
 import UIKit
 
 /// 图片处理服务
@@ -184,3 +185,4 @@ class ImageProcessingService {
         UIScreen.main.bounds.size
     }
 }
+#endif

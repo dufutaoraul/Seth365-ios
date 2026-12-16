@@ -5,6 +5,7 @@
 //  设备信息检测工具
 //
 
+#if os(iOS)
 import UIKit
 
 /// 设备信息工具类
@@ -141,3 +142,4 @@ struct DeviceInfo {
         return "\(modelName) (iOS \(iOSVersion))"
     }
 }
+#endif

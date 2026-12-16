@@ -130,7 +130,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Copy Wallpapers folder to app bundle\nWALLPAPERS_SRC=\"${SRCROOT}/WallpaperAssets\"\nWALLPAPERS_DST=\"${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Wallpapers\"\n\necho \"=== Copy Wallpapers Script ===\"\necho \"Source: $WALLPAPERS_SRC\"\necho \"Destination: $WALLPAPERS_DST\"\n\nif [ -d \"$WALLPAPERS_SRC\" ]; then\n    echo \"Copying Wallpapers...\"\n    rm -rf \"$WALLPAPERS_DST\"\n    cp -R \"$WALLPAPERS_SRC\" \"$WALLPAPERS_DST\"\n    COPIED=$(find \"$WALLPAPERS_DST\" -type f | wc -l)\n    echo \"✓ Copied $COPIED wallpapers\"\nelse\n    echo \"ERROR: Wallpapers source not found!\"\n    exit 1\nfi\n";
+			shellScript = "# Copy Wallpapers folder to app bundle\nWALLPAPERS_SRC=\"${SRCROOT}/WallpaperAssets\"\n# iOS 上 UNLOCALIZED_RESOURCES_FOLDER_PATH 就是 Seth365.app；macOS 上是 Seth365.app/Contents/Resources\nWALLPAPERS_DST=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Wallpapers\"\n\necho \"=== Copy Wallpapers Script ===\"\necho \"Source: $WALLPAPERS_SRC\"\necho \"Destination: $WALLPAPERS_DST\"\n\nif [ -d \"$WALLPAPERS_SRC\" ]; then\n    echo \"Copying Wallpapers...\"\n    rm -rf \"$WALLPAPERS_DST\"\n    mkdir -p \"$(dirname \"$WALLPAPERS_DST\")\"\n    cp -R \"$WALLPAPERS_SRC\" \"$WALLPAPERS_DST\"\n    COPIED=$(find \"$WALLPAPERS_DST\" -type f | wc -l)\n    echo \"✓ Copied $COPIED wallpapers\"\nelse\n    echo \"ERROR: Wallpapers source not found!\"\n    exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

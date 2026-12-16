@@ -9,8 +9,10 @@ import SwiftUI
 
 @main
 struct Seth365App: App {
+    #if os(iOS)
     /// 使用 AppDelegate 处理后台下载
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    #endif
 
     init() {
         // 启动时打印调试信息
@@ -25,6 +27,12 @@ struct Seth365App: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                #if os(macOS)
+                .frame(minWidth: 380, minHeight: 640)
+                #endif
         }
+        #if os(macOS)
+        .defaultSize(width: 440, height: 860)
+        #endif
     }
 }

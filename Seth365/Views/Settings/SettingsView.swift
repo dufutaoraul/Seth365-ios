@@ -16,6 +16,21 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                // MARK: - 翻牌声
+                Section {
+                    Toggle(isOn: $userDefaults.flipSoundEnabled) {
+                        Text("settings.flip_sound".localized)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .tint(Oracle.gold)
+                } header: {
+                    sectionHeader("settings.card".localized)
+                } footer: {
+                    Text("settings.flip_sound.hint".localized)
+                }
+                .listRowBackground(Oracle.panel)
+
                 // MARK: - 壁纸偏好
                 Section {
                     // 语言选择（三选项）
@@ -24,18 +39,22 @@ struct SettingsView: View {
                     // 方向选择（三选项）
                     orientationPicker
 
-                    // 显示模式选择器
+                    #if os(iOS)
+                    // 显示模式选择器（只影响快捷指令自动换壁纸，快捷指令只有 iOS 有）
                     Picker("显示模式", selection: $userDefaults.displayMode) {
                         ForEach(WallpaperDisplayMode.allCases) { mode in
                             Text(mode.displayName).tag(mode)
                         }
                     }
+                    #endif
                 } header: {
-                    Text("settings.preferences".localized)
+                    sectionHeader("settings.preferences".localized)
                 } footer: {
                     Text("settings.preferences.hint".localized)
                 }
+                .listRowBackground(Oracle.panel)
 
+                #if os(iOS)
                 // MARK: - 显示模式预览
                 Section {
                     // 预览
@@ -56,10 +75,10 @@ struct SettingsView: View {
                             Spacer()
                         }
                     }
-                    .foregroundColor(.white)
-                    .listRowBackground(Color.blue)
+                    .foregroundColor(Oracle.onGold)
+                    .listRowBackground(Oracle.goldGradient)
                 } header: {
-                    Text("显示模式预览")
+                    sectionHeader("显示模式预览")
                 } footer: {
                     Text("选择显示模式后点击「应用」按钮生效")
                 }
@@ -74,20 +93,22 @@ struct SettingsView: View {
                     Button(action: { showShortcutsGuide = true }) {
                         HStack {
                             Image(systemName: "wand.and.stars")
-                                .foregroundColor(.blue)
+                                .foregroundColor(Oracle.gold)
                             Text("settings.auto.shortcuts".localized)
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(Oracle.inkSoft)
                                 .font(.caption)
                         }
                     }
-                    .foregroundColor(.primary)
+                    .foregroundColor(Oracle.ink)
                 } header: {
-                    Text("settings.shortcuts".localized)
+                    sectionHeader("settings.shortcuts".localized)
                 } footer: {
                     Text("settings.shortcuts.hint".localized)
                 }
+                .listRowBackground(Oracle.panel)
+                #endif
 
                 // MARK: - 版本更新
                 Section {
@@ -96,7 +117,7 @@ struct SettingsView: View {
                         Text("settings.version.current".localized)
                         Spacer()
                         Text(AppInfo.version)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Oracle.inkSoft)
                     }
 
                     // 最新版本（如果有）
@@ -108,10 +129,10 @@ struct SettingsView: View {
                                 Text(latestVersion)
                                 if updateService.hasUpdate {
                                     Image(systemName: "arrow.up.circle.fill")
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Oracle.goldBright)
                                 }
                             }
-                            .foregroundColor(updateService.hasUpdate ? .green : .secondary)
+                            .foregroundColor(updateService.hasUpdate ? Oracle.goldBright : .secondary)
                         }
                     }
 
@@ -134,7 +155,7 @@ struct SettingsView: View {
                             if let lastCheck = updateService.lastCheckTime {
                                 Text(formatLastCheckTime(lastCheck))
                                     .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(Oracle.inkSoft)
                             }
                         }
                     }
@@ -147,14 +168,16 @@ struct SettingsView: View {
                         }) {
                             HStack {
                                 Image(systemName: "arrow.down.app.fill")
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Oracle.onGold)
                                 Text("settings.version.go_update".localized)
                                     .fontWeight(.medium)
                             }
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 44) // 确保最小触摸目标 44pt
-                            .background(Color.green)
-                            .foregroundColor(.white)
+                            .background(Oracle.goldGradient)
+                            .foregroundColor(Oracle.onGold)
                             .cornerRadius(8)
                         }
                         .listRowBackground(Color.clear)
@@ -167,7 +190,7 @@ struct SettingsView: View {
                             .foregroundColor(.orange)
                     }
                 } header: {
-                    Text("settings.version".localized)
+                    sectionHeader("settings.version".localized)
                 } footer: {
                     if updateService.hasUpdate {
                         Text("settings.version.update_available".localized)
@@ -175,6 +198,7 @@ struct SettingsView: View {
                         Text("settings.version.up_to_date".localized)
                     }
                 }
+                .listRowBackground(Oracle.panel)
 
                 // MARK: - 关于
                 Section {
@@ -183,32 +207,33 @@ struct SettingsView: View {
                         Spacer()
                         // 按新老用户显示起止日期（老用户从 2025.12.21 起，新用户从 2026.12.01 起）
                         Text(DateUtils.availablePeriodText)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Oracle.inkSoft)
                     }
 
                     HStack {
                         Text("settings.about.daily_count".localized)
                         Spacer()
                         Text("settings.about.daily_count_value".localized)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Oracle.inkSoft)
                     }
 
                     HStack {
                         Text("settings.about.bundled".localized)
                         Spacer()
                         Text(String(format: "settings.about.bundled_value".localized, AppInfo.totalBundledWallpapers))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Oracle.inkSoft)
                     }
                 } header: {
-                    Text("settings.about".localized)
+                    sectionHeader("settings.about".localized)
                 }
+                .listRowBackground(Oracle.panel)
 
                 // MARK: - 调试
                 Section {
                     NavigationLink(destination: DebugLogView()) {
                         HStack {
                             Image(systemName: "doc.text.magnifyingglass")
-                                .foregroundColor(.orange)
+                                .foregroundColor(Oracle.gold)
                             Text("settings.debug.logs".localized)
                             Spacer()
                             if DebugLogService.shared.recentErrors().count > 0 {
@@ -219,16 +244,29 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("settings.debug".localized)
+                    sectionHeader("settings.debug".localized)
                 } footer: {
                     Text("settings.debug.hint".localized)
                 }
+                .listRowBackground(Oracle.panel)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle("settings.title".localized)
+            #if os(iOS)
             .sheet(isPresented: $showShortcutsGuide) {
                 ShortcutsGuideView()
             }
+            #endif
         }
+    }
+
+    // MARK: - 分组标题（烫金）
+
+    private func sectionHeader(_ text: String) -> some View {
+        Text(text)
+            .foregroundColor(Oracle.gold)
+            .lineLimit(1)
     }
 
     // MARK: - 语言选择器

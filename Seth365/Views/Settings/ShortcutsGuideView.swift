@@ -5,6 +5,7 @@
 //  快捷指令配置引导（简洁易懂版）
 //
 
+#if os(iOS)
 import SwiftUI
 import AVKit
 
@@ -51,7 +52,7 @@ struct ShortcutsGuideView: View {
                 }
                 .padding(.vertical)
             }
-            .background(Color(UIColor.systemGroupedBackground))
+            .background(Oracle.night)
             .navigationTitle("自动换壁纸")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -94,7 +95,7 @@ struct ShortcutsGuideView: View {
             .padding()
             .background(
                 LinearGradient(
-                    colors: [Color.purple, Color.blue],
+                    colors: [Oracle.auroraViolet, Oracle.panel],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
@@ -111,7 +112,7 @@ struct ShortcutsGuideView: View {
             // 设备信息
             HStack(spacing: 6) {
                 Image(systemName: "iphone")
-                    .foregroundColor(.blue)
+                    .foregroundColor(Oracle.gold)
                 Text("你的设备")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -150,7 +151,7 @@ struct ShortcutsGuideView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DeviceInfo.isSimulator ? Color.orange.opacity(0.1) : Color.blue.opacity(0.1))
+        .background(DeviceInfo.isSimulator ? Color.orange.opacity(0.1) : Oracle.gold.opacity(0.1))
         .cornerRadius(12)
         .padding(.horizontal)
     }
@@ -176,7 +177,7 @@ struct ShortcutsGuideView: View {
                 }
             }
             .padding()
-            .background(Color(UIColor.secondarySystemBackground))
+            .background(Oracle.panel)
             .cornerRadius(10)
             .padding(.horizontal)
 
@@ -196,7 +197,7 @@ struct ShortcutsGuideView: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(UIColor.secondarySystemBackground))
+                .background(Oracle.panel)
                 .cornerRadius(10)
 
                 // 方向
@@ -213,7 +214,7 @@ struct ShortcutsGuideView: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(UIColor.secondarySystemBackground))
+                .background(Oracle.panel)
                 .cornerRadius(10)
             }
             .padding(.horizontal)
@@ -228,7 +229,7 @@ struct ShortcutsGuideView: View {
                 .foregroundColor(userDefaults.switchDateRange == range ? .white : .primary)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44) // 确保最小触摸目标 44pt
-                .background(userDefaults.switchDateRange == range ? Color.blue : Color.gray.opacity(0.15))
+                .background(userDefaults.switchDateRange == range ? Oracle.goldDeep : Color.gray.opacity(0.15))
                 .cornerRadius(8)
         }
         .buttonStyle(.plain)
@@ -267,7 +268,7 @@ struct ShortcutsGuideView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(Color.blue)
+                .background(Oracle.goldDeep)
                 .foregroundColor(.white)
                 .cornerRadius(10)
             }
@@ -283,7 +284,7 @@ struct ShortcutsGuideView: View {
                 .fontWeight(.bold)
                 .foregroundColor(.white)
                 .frame(width: 28, height: 28)
-                .background(Color.purple)
+                .background(Oracle.auroraViolet)
                 .clipShape(Circle())
             Text("创建快捷指令")
                 .font(.headline)
@@ -326,7 +327,7 @@ struct ShortcutsGuideView: View {
                     .fontWeight(.bold)
                     .foregroundColor(.white)
                     .frame(width: 28, height: 28)
-                    .background(Color.blue)
+                    .background(Oracle.goldDeep)
                     .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -343,7 +344,7 @@ struct ShortcutsGuideView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle.fill")
-                        .foregroundColor(.blue)
+                        .foregroundColor(Oracle.gold)
                     Text("如果「墙纸」显示灰色无法选择：")
                         .font(.subheadline)
                         .fontWeight(.medium)
@@ -359,7 +360,7 @@ struct ShortcutsGuideView: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.blue.opacity(0.1))
+            .background(Oracle.gold.opacity(0.1))
             .cornerRadius(8)
             .padding(.leading, 40)
 
@@ -384,7 +385,7 @@ struct ShortcutsGuideView: View {
                     Spacer()
                     Text("锁定屏幕和主屏幕")
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(Oracle.gold)
                 }
 
                 Divider()
@@ -413,7 +414,7 @@ struct ShortcutsGuideView: View {
             .padding(.leading, 40)
         }
         .padding()
-        .background(Color(UIColor.secondarySystemBackground))
+        .background(Oracle.panel)
         .cornerRadius(10)
     }
 
@@ -472,7 +473,7 @@ struct ShortcutsGuideView: View {
                     .fontWeight(.bold)
                     .foregroundColor(.white)
                     .frame(width: 28, height: 28)
-                    .background(Color.blue)
+                    .background(Oracle.goldDeep)
                     .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -529,7 +530,7 @@ struct ShortcutsGuideView: View {
                         .foregroundColor(.secondary)
                     Text("💡 可多选！选择微信、抖音、微博等，打开任意一个都会换壁纸")
                         .font(.caption)
-                        .foregroundColor(.blue)
+                        .foregroundColor(Oracle.gold)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -539,7 +540,7 @@ struct ShortcutsGuideView: View {
             .padding(.leading, 40)
         }
         .padding()
-        .background(Color(UIColor.secondarySystemBackground))
+        .background(Oracle.panel)
         .cornerRadius(10)
     }
 
@@ -561,7 +562,7 @@ struct ShortcutsGuideView: View {
                 .fontWeight(.bold)
                 .foregroundColor(.white)
                 .frame(width: 28, height: 28)
-                .background(Color.blue)
+                .background(Oracle.goldDeep)
                 .clipShape(Circle())
 
             VStack(alignment: .leading, spacing: 2) {
@@ -575,7 +576,7 @@ struct ShortcutsGuideView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(UIColor.secondarySystemBackground))
+        .background(Oracle.panel)
         .cornerRadius(10)
     }
 
@@ -687,7 +688,7 @@ struct ShortcutsGuideView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isHighlighted ? Color.red.opacity(0.1) : Color(UIColor.secondarySystemBackground))
+        .background(isHighlighted ? Color.red.opacity(0.1) : Oracle.panel)
         .cornerRadius(10)
         .overlay(
             RoundedRectangle(cornerRadius: 10)
@@ -770,3 +771,4 @@ struct VideoPlayerView: View {
 #Preview {
     VideoPlayerView()
 }
+#endif

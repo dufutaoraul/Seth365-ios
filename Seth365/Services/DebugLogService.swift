@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import UIKit
+import SwiftUI  // iOS 上带出 UIKit，macOS 上带出 AppKit（UIImage 在 macOS 上见 Platform.swift）
 import Combine
 
 /// 日志级别
@@ -112,13 +112,29 @@ class DebugLogService: ObservableObject {
         }
     }
 
+    private static var deviceName: String {
+        #if os(iOS)
+        return UIDevice.current.name
+        #else
+        return Host.current().localizedName ?? "Mac"
+        #endif
+    }
+
+    private static var systemText: String {
+        #if os(iOS)
+        return "iOS \(UIDevice.current.systemVersion)"
+        #else
+        return "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        #endif
+    }
+
     /// 导出日志文本
     func exportLogs() -> String {
         let header = """
         Seth365 调试日志
         导出时间: \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .medium))
-        设备: \(UIDevice.current.name)
-        系统: iOS \(UIDevice.current.systemVersion)
+        设备: \(Self.deviceName)
+        系统: \(Self.systemText)
         App 版本: \(AppInfo.fullVersion)
         ----------------------------------------
 

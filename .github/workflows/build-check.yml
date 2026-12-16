@@ -27,19 +27,31 @@ jobs:
           mkdir -p shots
           B=com.futuremind2075.Seth365
           shot() { name=$1; shift; xcrun simctl terminate "$DEV" $B 2>/dev/null || true; xcrun simctl launch "$DEV" $B "$@"; sleep 14; xcrun simctl io "$DEV" screenshot "shots/$name.png"; }
-          # 新用户：月历、今日、设置
-          shot new-calendar
-          shot new-today -uiTab 1
+          # 「每日一牌」页签：0 今日一牌、1 牌册、2 设置
+          # 新用户：今日牌背未翻（第一张，必须最先截，之后今天就算翻过了）、翻开后、抽一张、牌册、设置
+          shot new-today-back -uiHoldBack YES
+          shot new-today
+          shot new-draw -uiAutoDraw YES
+          shot new-album -uiTab 1
+          shot new-album-back1 -uiTab 1 -uiMonthBack 1
           shot new-settings -uiTab 2
-          shot new-calendar-back1 -uiMonthBack 1
-          # 老用户（用启动参数冒充已判定为老用户）：月历往前翻 1 个月、翻 12 个月，设置页
-          shot old-calendar-back1 -isLegacyUser YES -uiMonthBack 1
-          shot old-calendar-back12 -isLegacyUser YES -uiMonthBack 12
+          # 老用户（用启动参数冒充已判定为老用户）：牌册往前翻 12 个月、设置页、抽一张
+          shot old-album-back12 -isLegacyUser YES -uiTab 1 -uiMonthBack 12
           shot old-settings -isLegacyUser YES -uiTab 2
+          shot old-draw -isLegacyUser YES -uiAutoDraw YES
           # 2027 年的图（webp）能不能读出来；老用户联网看 2026 年 6 月的图
-          shot y2027-jan5 -uiTab 1 -uiTodayDate 2027-01-05
-          shot y2027-feb17 -uiTab 1 -uiTodayDate 2027-02-17
-          shot old-2026-jun15-online -isLegacyUser YES -uiTab 1 -uiTodayDate 2026-06-15
+          shot y2027-jan5 -uiTodayDate 2027-01-05
+          shot y2027-feb17 -uiTodayDate 2027-02-17
+          shot old-2026-jun15-online -isLegacyUser YES -uiTodayDate 2026-06-15
+          # 系统大字体（辅助功能 XL），看有没有字被裁、按钮折行
+          BIG="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL"
+          shot big-today $BIG
+          shot big-album $BIG -uiTab 1
+          shot big-settings $BIG -uiTab 2
+          # 英文界面
+          shot en-today -AppleLanguages "(en)"
+          shot en-album -AppleLanguages "(en)" -uiTab 1
+          shot en-settings -AppleLanguages "(en)" -uiTab 2
       - name: 留下截图
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,6 +76,26 @@ jobs:
           xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk macosx \
             -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-macos.log | grep -E "error|BUILD|\*\*" || true
           grep -q "BUILD SUCCEEDED" build-macos.log
+      - name: macOS 上打开截图（尽力而为，失败不算编译失败）
+        continue-on-error: true
+        run: |
+          APP=$(find build -name "Seth365.app" -path "*Debug*" -not -path "*iphone*" | head -1); echo "$APP"
+          du -sh "$APP" "$APP/Contents/Resources/Wallpapers" || true
+          codesign --force --deep -s - "$APP"
+          mkdir -p shots-mac
+          open "$APP" --args -uiTab 0; sleep 15; screencapture -x shots-mac/mac-today.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
+          open "$APP" --args -uiTab 1; sleep 12; screencapture -x shots-mac/mac-album.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
+          open "$APP" --args -uiTab 2; sleep 12; screencapture -x shots-mac/mac-settings.png
+          ls -la shots-mac
+      - name: 留下 macOS 截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-mac
+          path: shots-mac
+          if-no-files-found: ignore
       - name: 留下 macOS 日志
         if: always()
         uses: actions/upload-artifact@v4

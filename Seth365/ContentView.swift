@@ -4,11 +4,13 @@
 //
 //  Created by 刘文骏 on 2025/12/11.
 //
+//  根视图：「每日一牌」三个页签（今日一牌 / 牌册 / 设置），照安卓牌版 MainActivity.kt
+//
 
 import SwiftUI
 
 struct ContentView: View {
-    // 调试包可用启动参数 -uiTab N 直接打开第 N 个页面（云端截图自查用），正式包恒为 0
+    // 调试包可用启动参数 -uiTab N 直接打开第 N 个页面（0 今日一牌、1 牌册、2 设置；云端截图自查用），正式包恒为 0
     @State private var selectedTab: Int = {
         #if DEBUG
         return UserDefaults.standard.integer(forKey: "uiTab")
@@ -16,77 +18,68 @@ struct ContentView: View {
         return 0
         #endif
     }()
+    @State private var route: TodayRoute = .today
+    /// 每抽一次换一个，让同一天再抽到时也重新翻一次牌
+    @State private var drawToken = UUID()
+    @State private var toast: String?
     @State private var isReady = false
     @State private var showSplash = true
-    @StateObject private var preloadService = WallpaperPreloadService.shared
     @StateObject private var updateService = AppUpdateService.shared
-
-    /// 「今日」页显示哪天。调试包可用启动参数 -uiTodayDate 2027-01-05 指定（云端截图自查用），正式包恒为今天
-    private static var todayTabDate: Date {
-        #if DEBUG
-        if let text = UserDefaults.standard.string(forKey: "uiTodayDate") {
-            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone.current
-            if let d = f.date(from: text) { return d }
-        }
-        #endif
-        return Date()
-    }
 
     var body: some View {
         ZStack {
-            // 主内容
-            TabView(selection: $selectedTab) {
-                // 日历页面
-                CalendarView()
-                    .tabItem {
-                        Image(systemName: "calendar")
-                        Text(LocalizedStringKey("tab.calendar"))
-                    }
-                    .tag(0)
+            OracleSky()
 
-                // 今日壁纸页面
-                NavigationStack {
-                    WallpaperListView(date: Self.todayTabDate)
-                }
-                .tabItem {
-                    Image(systemName: "photo.on.rectangle")
-                    Text(LocalizedStringKey("tab.today"))
-                }
-                .tag(1)
-
-                // 设置页面
-                SettingsView()
-                    .tabItem {
-                        Label {
-                            Text(LocalizedStringKey("tab.settings"))
-                        } icon: {
-                            Image(systemName: "gearshape")
-                                .symbolRenderingMode(.hierarchical)
-                        }
+            VStack(spacing: 0) {
+                Group {
+                    switch selectedTab {
+                    case 1:
+                        AlbumView(onDayTap: openDay)
+                    case 2:
+                        SettingsView()
+                    default:
+                        todayPage
                     }
-                    .tag(2)
-                    .badge(updateService.hasUpdate ? "!" : nil)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                OracleTabBar(selected: $selectedTab, settingsBadge: updateService.hasUpdate) { tab in
+                    // 再点一次「今日一牌」回到今天
+                    if tab == 0 && selectedTab == 0 { route = .today }
+                    selectedTab = tab
+                }
             }
             .opacity(showSplash ? 0 : 1)
+
+            if let toast {
+                VStack {
+                    Spacer()
+                    OracleToast(text: toast)
+                        .padding(.bottom, 140)
+                }
+                .transition(.opacity)
+                .allowsHitTesting(false)
+            }
 
             // 启动欢迎页
             if showSplash {
                 SplashView(isReady: $isReady)
                     .transition(.opacity)
             }
-
-            // 可拖动的下载进度浮窗
-            if !showSplash && preloadService.isLoading {
-                DraggableDownloadIndicator()
-                    .environmentObject(preloadService)
-            }
         }
+        .foregroundColor(Oracle.ink)
+        .tint(Oracle.gold)
+        .preferredColorScheme(.dark)
+        .oracleTypeLimit()
         .onChange(of: isReady) { newValue in
             if newValue {
                 withAnimation(.easeInOut(duration: 0.5)) {
                     showSplash = false
                 }
-                // 新版不再批量下载壁纸，启动时不再弹「下载壁纸资源」提示
+                #if DEBUG
+                // 调试包启动参数 -uiAutoDraw YES：进来就抽一张（云端截「抽一张」结果用）
+                if UserDefaults.standard.bool(forKey: "uiAutoDraw") { drawRandom() }
+                #endif
                 // 检查 App Store 是否有新版本
                 Task {
                     await updateService.checkForUpdate()
@@ -94,9 +87,110 @@ struct ContentView: View {
             }
         }
     }
+
+    // MARK: - 今日一牌
+
+    @ViewBuilder
+    private var todayPage: some View {
+        switch route {
+        case .today:
+            TodayCardView(date: AppClock.today, source: .today, onDraw: drawRandom, onBackToToday: {})
+                .id("today")
+        case let .day(date, source, kind):
+            TodayCardView(date: date, source: source, initialKind: kind, onDraw: drawRandom, onBackToToday: { route = .today })
+                .id("\(DateUtils.formatDayString(date))-\(kind ?? "")-\(drawToken)")
+        }
+    }
+
+    private func openDay(_ date: Date) {
+        let day = DateUtils.calendar.startOfDay(for: date)
+        route = day == AppClock.today ? .today : .day(date: day, source: .past, kind: nil)
+        selectedTab = 0
+    }
+
+    /// 抽一张：只从本地有图、已解锁的日子里抽，绝不联网（见 OracleDeck）
+    private func drawRandom() {
+        let current: Date? = {
+            switch route {
+            case .today: return AppClock.today
+            case let .day(date, _, _): return date
+            }
+        }()
+        guard let result = OracleDeck.draw(avoiding: current) else {
+            showToast("oracle.draw.empty".localized)
+            return
+        }
+        if result.poolSize == 1 {
+            showToast("oracle.draw.only_one".localized)
+        }
+        drawToken = UUID()
+        route = .day(date: result.date, source: .drawn, kind: result.kind)
+        selectedTab = 0
+    }
+
+    private func showToast(_ text: String) {
+        withAnimation { toast = text }
+        Task {
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            await MainActor.run {
+                if toast == text { withAnimation { toast = nil } }
+            }
+        }
+    }
 }
 
-/// 启动欢迎页
+// MARK: - 底部页签
+
+/// 底部三个页签：图标和文字排成一行，选中的那个垫一枚淡金胶囊
+struct OracleTabBar: View {
+    @Binding var selected: Int
+    let settingsBadge: Bool
+    let onSelect: (Int) -> Void
+
+    private let items: [(icon: String, key: String)] = [
+        ("sparkles", "oracle.tab.today"),
+        ("rectangle.stack", "oracle.tab.album"),
+        ("slider.horizontal.3", "oracle.tab.settings")
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Oracle.panelLine.frame(height: 1)
+            HStack(spacing: 0) {
+                ForEach(items.indices, id: \.self) { i in
+                    let on = selected == i
+                    let tint = on ? Oracle.goldBright : Oracle.inkFaint
+                    Button(action: { onSelect(i) }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: items[i].icon)
+                                .oracleFont(14, .semibold)
+                            Text(items[i].key.localized)
+                                .oracleFont(13, on ? .semibold : .regular)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .foregroundColor(tint)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(on ? Oracle.gold.opacity(0.13) : .clear))
+                        .overlay(alignment: .topTrailing) {
+                            if i == 2 && settingsBadge {
+                                Circle().fill(Color.red).frame(width: 8, height: 8).offset(x: 2, y: -1)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .background(Oracle.nightDeep.opacity(0.55).ignoresSafeArea(edges: .bottom))
+    }
+}
+
+// MARK: - 启动欢迎页
+
 struct SplashView: View {
     @Binding var isReady: Bool
     @State private var isAnimating = false
@@ -104,51 +198,40 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            // 背景渐变
-            LinearGradient(
-                colors: [Color.blue.opacity(0.8), Color.purple.opacity(0.8)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            OracleSky()
 
-            VStack(spacing: 30) {
+            VStack(spacing: 26) {
                 Spacer()
 
-                // App 图标
-                Image(systemName: "calendar.badge.clock")
-                    .font(.system(size: 80))
-                    .foregroundColor(.white)
-                    .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    .animation(
-                        .easeInOut(duration: 1.0).repeatForever(autoreverses: true),
-                        value: isAnimating
-                    )
+                OracleCardBack(corner: 12)
+                    .frame(width: 96, height: 170)
+                    .shadow(color: Oracle.gold.opacity(isAnimating ? 0.45 : 0.15), radius: 24)
+                    .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: isAnimating)
 
-                // App 名称
                 Text("Seth365")
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .font(.system(size: 40, weight: .bold, design: .serif))
+                    .foregroundColor(Oracle.goldBright)
+                    .lineLimit(1)
 
-                // 副标题
                 Text("splash.subtitle".localized)
-                    .font(.title3)
-                    .foregroundColor(.white.opacity(0.9))
+                    .oracleFont(17)
+                    .foregroundColor(Oracle.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
                 Spacer()
 
-                // 加载指示器
                 VStack(spacing: 12) {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                        .scaleEffect(1.2)
-
+                        .tint(Oracle.gold)
                     Text(statusText)
-                        .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.8))
+                        .oracleFont(14)
+                        .foregroundColor(Oracle.inkFaint)
+                        .lineLimit(1)
                 }
                 .padding(.bottom, 60)
             }
+            .padding(.horizontal, 24)
         }
         .onAppear {
             isAnimating = true
@@ -157,149 +240,12 @@ struct SplashView: View {
     }
 
     private func prepareApp() {
-        // 模拟准备过程（实际上内置壁纸已经在 Bundle 中，无需加载）
+        // 内置壁纸已经在安装包里，无需加载；短暂停留让用户看到欢迎页
         Task {
-            // 短暂延迟让用户看到欢迎页
-            try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5秒
-
-            await MainActor.run {
-                statusText = "splash.ready".localized
-            }
-
-            // 再等待一小段时间
-            try? await Task.sleep(nanoseconds: 500_000_000) // 0.5秒
-
-            await MainActor.run {
-                isReady = true
-            }
-        }
-    }
-}
-
-/// 可拖动的下载进度浮窗
-struct DraggableDownloadIndicator: View {
-    @EnvironmentObject private var preloadService: WallpaperPreloadService
-    @State private var position: CGPoint = CGPoint(x: UIScreen.main.bounds.width - 80, y: 100)
-    @State private var isDragging = false
-    @State private var isExpanded = true
-
-    /// 根据设备类型返回合适的文字区域最大宽度
-    private var textMaxWidth: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? 240 : 160
-    }
-
-    /// 根据设备类型返回合适的字体
-    private var statusFont: Font {
-        UIDevice.current.userInterfaceIdiom == .pad ? .callout : .caption
-    }
-
-    /// 根据设备类型返回合适的小字体
-    private var smallFont: Font {
-        UIDevice.current.userInterfaceIdiom == .pad ? .caption : .caption2
-    }
-
-    /// 根据设备类型返回合适的进度圆大小
-    private var circleSize: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? 52 : 44
-    }
-
-    var body: some View {
-        GeometryReader { geometry in
-            VStack(alignment: .trailing, spacing: 4) {
-                // 主体内容
-                HStack(spacing: 10) {
-                    if isExpanded {
-                        VStack(alignment: .leading, spacing: 4) {
-                            // 状态消息
-                            Text(preloadService.statusMessage)
-                                .font(statusFont)
-                                .fontWeight(.medium)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .foregroundColor(.primary)
-
-                            // 下载进度
-                            HStack(spacing: 4) {
-                                Text("download.progress".localized)
-                                    .font(smallFont)
-                                    .foregroundColor(.secondary)
-                                Text("\(preloadService.downloadedCount)/\(preloadService.totalCount)")
-                                    .font(smallFont)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.blue)
-                            }
-
-                            // 警告提示
-                            HStack(spacing: 4) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .font(.system(size: UIDevice.current.userInterfaceIdiom == .pad ? 12 : 10))
-                                Text("download.warning".localized)
-                                    .font(smallFont)
-                            }
-                            .foregroundColor(.orange)
-                        }
-                        .frame(maxWidth: textMaxWidth)
-                    }
-
-                    // 圆形进度
-                    ZStack {
-                        Circle()
-                            .stroke(Color.gray.opacity(0.3), lineWidth: UIDevice.current.userInterfaceIdiom == .pad ? 5 : 4)
-                            .frame(width: circleSize, height: circleSize)
-
-                        Circle()
-                            .trim(from: 0, to: preloadService.progress)
-                            .stroke(Color.blue, style: StrokeStyle(lineWidth: UIDevice.current.userInterfaceIdiom == .pad ? 5 : 4, lineCap: .round))
-                            .frame(width: circleSize, height: circleSize)
-                            .rotationEffect(.degrees(-90))
-                            .animation(.linear(duration: 0.3), value: preloadService.progress)
-
-                        Text("\(Int(preloadService.progress * 100))%")
-                            .font(.system(size: UIDevice.current.userInterfaceIdiom == .pad ? 13 : 11, weight: .bold))
-                            .foregroundColor(.blue)
-                    }
-                }
-                .padding(.horizontal, isExpanded ? 14 : 10)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 22)
-                        .fill(Color(UIColor.systemBackground))
-                        .shadow(color: .black.opacity(0.25), radius: 12, x: 0, y: 6)
-                )
-                .scaleEffect(isDragging ? 1.05 : 1.0)
-                .animation(.spring(response: 0.3), value: isDragging)
-            }
-            .position(position)
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        isDragging = true
-                        // 限制在屏幕范围内
-                        let newX = min(max(value.location.x, 60), geometry.size.width - 60)
-                        let newY = min(max(value.location.y, 80), geometry.size.height - 80)
-                        position = CGPoint(x: newX, y: newY)
-                    }
-                    .onEnded { _ in
-                        isDragging = false
-                        // 吸附到边缘
-                        withAnimation(.spring(response: 0.4)) {
-                            if position.x < geometry.size.width / 2 {
-                                position.x = 80
-                            } else {
-                                position.x = geometry.size.width - 80
-                            }
-                        }
-                    }
-            )
-            .onTapGesture {
-                withAnimation(.spring(response: 0.3)) {
-                    isExpanded.toggle()
-                }
-            }
-            .onAppear {
-                // 初始位置在右上角
-                position = CGPoint(x: geometry.size.width - 80, y: 120)
-            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run { statusText = "splash.ready".localized }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            await MainActor.run { isReady = true }
         }
     }
 }

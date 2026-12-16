@@ -5,6 +5,7 @@
 //  预配置的 App Shortcuts
 //
 
+#if os(iOS)
 import AppIntents
 
 /// App Shortcuts 提供者
@@ -36,3 +37,4 @@ struct AppShortcuts: AppShortcutsProvider {
         )
     }
 }
+#endif

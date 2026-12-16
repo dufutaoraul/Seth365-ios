@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// 调试日志查看页面
 struct DebugLogView: View {
@@ -34,9 +37,9 @@ struct DebugLogView: View {
             }
         }
         .navigationTitle("运行日志")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button(action: shareLog) {
                         Label("导出日志", systemImage: "square.and.arrow.up")
@@ -50,9 +53,11 @@ struct DebugLogView: View {
                 }
             }
         }
+        #if os(iOS)
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(items: [exportedText])
         }
+        #endif
     }
 
     // MARK: - 筛选栏
@@ -87,7 +92,7 @@ struct DebugLogView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
-        .background(Color(UIColor.systemBackground))
+        .background(Oracle.night)
     }
 
     // MARK: - 日志列表
@@ -96,9 +101,12 @@ struct DebugLogView: View {
         List {
             ForEach(filteredLogs) { entry in
                 LogEntryRow(entry: entry)
+                    .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Oracle.night)
     }
 
     // MARK: - 空状态
@@ -119,14 +127,20 @@ struct DebugLogView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(UIColor.systemGroupedBackground))
+        .background(Oracle.night)
     }
 
     // MARK: - 操作
 
     private func shareLog() {
         exportedText = logService.exportLogs()
+        #if os(iOS)
         showShareSheet = true
+        #else
+        // macOS 没有分享面板：直接拷进剪贴板
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(exportedText, forType: .string)
+        #endif
     }
 
     private func clearLogs() {
@@ -148,8 +162,9 @@ private struct LogFilterChip: View {
                 .fontWeight(isSelected ? .semibold : .regular)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44) // 确保最小触摸目标 44pt
-                .background(isSelected ? Color.blue : Color.gray.opacity(0.15))
-                .foregroundColor(isSelected ? .white : .primary)
+                .lineLimit(1)
+                .background(isSelected ? Oracle.gold : Color.white.opacity(0.08))
+                .foregroundColor(isSelected ? Oracle.onGold : Oracle.inkSoft)
                 .cornerRadius(22)
         }
         .buttonStyle(.plain)
@@ -168,10 +183,10 @@ private struct LogEntryRow: View {
                 Text(entry.source)
                     .font(.caption)
                     .fontWeight(.medium)
-                    .foregroundColor(.blue)
+                    .foregroundColor(Oracle.gold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.blue.opacity(0.1))
+                    .background(Oracle.gold.opacity(0.12))
                     .cornerRadius(4)
                 Spacer()
                 Text(entry.formattedTime)
@@ -189,6 +204,7 @@ private struct LogEntryRow: View {
 
 // MARK: - 分享 Sheet
 
+#if os(iOS)
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
@@ -198,6 +214,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+#endif
 
 #Preview {
     NavigationStack {
