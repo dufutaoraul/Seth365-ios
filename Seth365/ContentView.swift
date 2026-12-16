@@ -21,6 +21,17 @@ struct ContentView: View {
     @StateObject private var preloadService = WallpaperPreloadService.shared
     @StateObject private var updateService = AppUpdateService.shared
 
+    /// 「今日」页显示哪天。调试包可用启动参数 -uiTodayDate 2027-01-05 指定（云端截图自查用），正式包恒为今天
+    private static var todayTabDate: Date {
+        #if DEBUG
+        if let text = UserDefaults.standard.string(forKey: "uiTodayDate") {
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone.current
+            if let d = f.date(from: text) { return d }
+        }
+        #endif
+        return Date()
+    }
+
     var body: some View {
         ZStack {
             // 主内容
@@ -35,7 +46,7 @@ struct ContentView: View {
 
                 // 今日壁纸页面
                 NavigationStack {
-                    WallpaperListView(date: Date())
+                    WallpaperListView(date: Self.todayTabDate)
                 }
                 .tabItem {
                     Image(systemName: "photo.on.rectangle")

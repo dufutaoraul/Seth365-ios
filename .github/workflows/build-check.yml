@@ -36,6 +36,10 @@ jobs:
           shot old-calendar-back1 -isLegacyUser YES -uiMonthBack 1
           shot old-calendar-back12 -isLegacyUser YES -uiMonthBack 12
           shot old-settings -isLegacyUser YES -uiTab 2
+          # 2027 年的图（webp）能不能读出来；老用户联网看 2026 年 6 月的图
+          shot y2027-jan5 -uiTab 1 -uiTodayDate 2027-01-05
+          shot y2027-feb17 -uiTab 1 -uiTodayDate 2027-02-17
+          shot old-2026-jun15-online -isLegacyUser YES -uiTab 1 -uiTodayDate 2026-06-15
       - name: 留下截图
         if: always()
         uses: actions/upload-artifact@v4
