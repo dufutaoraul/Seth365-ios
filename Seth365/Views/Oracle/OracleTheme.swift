@@ -246,17 +246,17 @@ struct OracleCardFace: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
-        ZStack {
-            Oracle.panel
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                ProgressView().tint(Oracle.gold)
+        Oracle.panel
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    ProgressView().tint(Oracle.gold)
+                }
             }
-        }
-        .clipShape(shape)
+            .clipShape(shape)
         .overlay(shape.stroke(Oracle.goldBright, lineWidth: borderWidth))
     }
 }

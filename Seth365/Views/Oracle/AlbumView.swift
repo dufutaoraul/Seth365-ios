@@ -188,14 +188,15 @@ struct AlbumView: View {
         switch DateUtils.cellState(for: date) {
         case .unlocked:
             ZStack(alignment: .bottom) {
-                if let thumb = thumbs[day] {
-                    Image(uiImage: thumb)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Oracle.panel
+                // 图按牌的大小裁（放在 overlay 里，图再大也不会把牌撑大、压到下一行）
+                Oracle.panel.overlay {
+                    if let thumb = thumbs[day] {
+                        Image(uiImage: thumb)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    }
                 }
+                .clipped()
                 // 牌底压一条暗色，保证日期数字在任何图上都看得清
                 LinearGradient(stops: [
                     .init(color: .clear, location: 0),

@@ -48,10 +48,14 @@ jobs:
           shot big-today $BIG
           shot big-album $BIG -uiTab 1
           shot big-settings $BIG -uiTab 2
-          # 英文界面
-          shot en-today -AppleLanguages "(en)"
-          shot en-album -AppleLanguages "(en)" -uiTab 1
-          shot en-settings -AppleLanguages "(en)" -uiTab 2
+          # 中文界面（模拟器默认是英文，上面那些都是英文界面）
+          ZH='-AppleLanguages (zh-Hans)'
+          shot zh-today $ZH
+          shot zh-draw $ZH -uiAutoDraw YES
+          shot zh-album $ZH -uiTab 1
+          shot zh-settings $ZH -uiTab 2
+          shot zh-big-today $ZH $BIG
+          shot zh-big-album $ZH $BIG -uiTab 1
       - name: 留下截图
         if: always()
         uses: actions/upload-artifact@v4

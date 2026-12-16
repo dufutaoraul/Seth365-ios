@@ -251,7 +251,7 @@ struct SettingsView: View {
                 .listRowBackground(Oracle.panel)
             }
             .scrollContentBackground(.hidden)
-            .background(Color.clear)
+            .background(OracleSky())
             .navigationTitle("settings.title".localized)
             #if os(iOS)
             .sheet(isPresented: $showShortcutsGuide) {
