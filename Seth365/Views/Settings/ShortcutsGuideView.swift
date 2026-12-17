@@ -347,7 +347,7 @@ struct ShortcutsGuideView: View {
                     Text("添加设定墙纸动作")
                         .font(.subheadline)
                         .fontWeight(.medium)
-                    Text("底部搜索「墙纸」→ 点击「设定墙纸照片」")
+                    Text("底部搜索「墙纸」→ 点击「设定墙纸照片」→ 点击这条动作末尾的圆形小箭头「>」展开隐藏选项")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -383,7 +383,7 @@ struct ShortcutsGuideView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.red)
-                    Text("重要！必须手动关闭以下 3 个开关：")
+                    Text("重要！点开「>」后，必须手动关闭以下 3 个开关：")
                         .font(.subheadline)
                         .fontWeight(.bold)
                         .foregroundColor(.red)
@@ -652,8 +652,8 @@ struct ShortcutsGuideView: View {
             )
 
             faqItem(
-                question: "壁纸已内置，为什么还要联网？",
-                answer: "当前版本已内置 \(AppInfo.totalBundledWallpapers) 张壁纸（到2月底），完全可以离线使用。3月以后的壁纸需要更新App版本获取。"
+                question: "需要联网才能换壁纸吗？",
+                answer: "不需要。当前版本已内置 \(AppInfo.totalBundledWallpapers) 张壁纸，翻牌、抽牌和自动换壁纸都可以完全离线使用。"
             )
         }
         .padding(.horizontal)

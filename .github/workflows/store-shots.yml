@@ -1,0 +1,79 @@
+# 生成 App Store 上架用的原生中文截图（iPhone 6.9"/6.7" + iPad 13"/12.9"）。推 storeshots-xxx 标签或手动触发
+name: store-shots
+on:
+  push:
+    tags: ['storeshots-*']
+  workflow_dispatch:
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: 核对内置壁纸与 Xcode 版本
+        run: |
+          echo "26/12 壁纸数: $(ls WallpaperAssets/26/12 | wc -l)"
+          xcodebuild -version
+      - name: 编译（模拟器 Debug，用于商店截图）
+        run: |
+          set -o pipefail
+          xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk iphonesimulator \
+            -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee store-build.log | grep -E "error|BUILD|\*\*" || true
+          grep -q "BUILD SUCCEEDED" store-build.log
+      - name: 截取 iPhone 与 iPad 商店中文截图（9:41 状态栏，冬至日 2026-12-22）
+        run: |
+          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP"
+          B=com.futuremind2075.Seth365
+          mkdir -p store-shots
+
+          capture_device() {
+            local LABEL="$1"
+            local LINE="$2"
+            if [ -z "$LINE" ]; then
+              echo "ERROR: 未找到可用模拟器 ($LABEL)"
+              exit 1
+            fi
+            local DEV
+            DEV=$(echo "$LINE" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+            echo "=== 截图设备 [$LABEL]: $LINE ==="
+            xcrun simctl boot "$DEV"
+            xcrun simctl bootstatus "$DEV" -b
+            xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+            xcrun simctl uninstall "$DEV" "$B" 2>/dev/null || true
+            xcrun simctl install "$DEV" "$APP"
+            mkdir -p "store-shots/$LABEL"
+
+            shot() {
+              local NAME="$1"; shift
+              xcrun simctl terminate "$DEV" "$B" 2>/dev/null || true
+              xcrun simctl launch "$DEV" "$B" "$@"
+              sleep 14
+              xcrun simctl io "$DEV" screenshot "store-shots/$LABEL/$NAME.png"
+            }
+
+            shot "01-today-back" -uiTodayDate 2026-12-22 -uiHoldBack YES -AppleLanguages "(zh-Hans)"
+            shot "02-today"      -uiTodayDate 2026-12-22 -AppleLanguages "(zh-Hans)"
+            shot "03-draw"       -uiTodayDate 2026-12-22 -uiAutoDraw YES -AppleLanguages "(zh-Hans)"
+            shot "04-album"      -uiTodayDate 2026-12-22 -uiTab 1 -AppleLanguages "(zh-Hans)"
+            shot "05-settings"   -uiTodayDate 2026-12-22 -uiTab 2 -AppleLanguages "(zh-Hans)"
+
+            xcrun simctl status_bar "$DEV" clear || true
+            xcrun simctl shutdown "$DEV" || true
+          }
+
+          IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] Pro Max \(" | sort -V | tail -1 || true)
+          [ -z "$IPHONE_LINE" ] && IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] (Plus|Pro) \(" | sort -V | tail -1 || true)
+          IPAD_LINE=$(xcrun simctl list devices available | grep -E "iPad Pro (13-inch|12\.9-inch)" | sort -V | tail -1 || true)
+          [ -z "$IPAD_LINE" ] && IPAD_LINE=$(xcrun simctl list devices available | grep -E "iPad (Air 13-inch|Pro)" | sort -V | tail -1 || true)
+
+          capture_device "iphone" "$IPHONE_LINE"
+          capture_device "ipad" "$IPAD_LINE"
+
+          sips -g pixelWidth -g pixelHeight store-shots/*/*.png
+      - name: 上传商店截图产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-shots
+          path: store-shots
