@@ -38,6 +38,7 @@ struct TodayCardView: View {
     @State private var needsRitual: Bool
     @State private var showFull = false
     @State private var errorMessage: String?
+    @State private var showMissingMonthUpdateAlert = false
     /// 本页是否已提示过加载失败（一天 8 张同时加载，断网只提示一次）
     @State private var loadErrorShown = false
     @StateObject private var saver = PhotoSaver()
@@ -86,6 +87,12 @@ struct TodayCardView: View {
             Button("common.ok".localized) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
+        }
+        .alert("需要更新版本", isPresented: $showMissingMonthUpdateAlert) {
+            Button("前往更新") { AppUpdateService.shared.openAppStore() }
+            Button("稍后", role: .cancel) {}
+        } message: {
+            Text("当前版本暂未包含该月壁纸，前往 App Store 更新至最新版本即可解锁。")
         }
         .photoSaverAlerts(saver)
     }
@@ -300,7 +307,11 @@ struct TodayCardView: View {
                 mainLoadedKey = w.cacheKey
             }
         } catch {
-            showLoadErrorOnce()
+            if !OracleDeck.hasLocalImage(w) {
+                showMissingMonthUpdateAlert = true
+            } else {
+                showLoadErrorOnce()
+            }
         }
     }
 

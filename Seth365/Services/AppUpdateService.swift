@@ -19,6 +19,8 @@ class AppUpdateService: ObservableObject {
     /// 共享实例
     static let shared = AppUpdateService()
 
+    private static let appStoreID = "6756804155"
+
     /// 是否正在检查
     @Published var isChecking = false
 
@@ -61,48 +63,47 @@ class AppUpdateService: ObservableObject {
         isChecking = true
         errorMessage = nil
 
-        // 获取 Bundle ID
-        let bundleID = AppInfo.bundleID
+        // iTunes Lookup API URL（优先中国区，无结果时回退全球区；带时间戳防缓存）
+        let ts = Int(Date().timeIntervalSince1970)
+        let urls = [
+            "https://itunes.apple.com/cn/lookup?id=\(Self.appStoreID)&_t=\(ts)",
+            "https://itunes.apple.com/lookup?id=\(Self.appStoreID)&_t=\(ts)"
+        ].compactMap { URL(string: $0) }
 
-        // iTunes Lookup API URL
-        // 使用中国区 App Store
-        guard let url = URL(string: "https://itunes.apple.com/cn/lookup?bundleId=\(bundleID)") else {
+        guard !urls.isEmpty else {
             errorMessage = "无法构建请求 URL"
             isChecking = false
             return
         }
 
         do {
-            // 创建不使用缓存的请求
-            var request = URLRequest(url: url)
-            request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            var matched: iTunesLookupResponse.AppInfo?
+            for url in urls {
+                var request = URLRequest(url: url)
+                request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
 
-            let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let httpResponse = response as? HTTPURLResponse,
+                      httpResponse.statusCode == 200 else {
+                    continue
+                }
 
-            // 检查 HTTP 响应
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                errorMessage = "服务器响应错误"
-                isChecking = false
-                return
+                let lookupResponse = try JSONDecoder().decode(iTunesLookupResponse.self, from: data)
+                if let first = lookupResponse.results.first {
+                    matched = first
+                    break
+                }
             }
 
-            // 解析响应
-            let decoder = JSONDecoder()
-            let lookupResponse = try decoder.decode(iTunesLookupResponse.self, from: data)
-
-            if lookupResponse.resultCount > 0,
-               let appInfo = lookupResponse.results.first {
+            if let appInfo = matched {
                 latestVersion = appInfo.version
                 appStoreURL = URL(string: appInfo.trackViewUrl)
 
-                // 比较版本号
                 let currentVersion = AppInfo.version
                 hasUpdate = isVersion(appInfo.version, newerThan: currentVersion)
 
                 lastCheckTime = Date()
             } else {
-                // App 尚未上架 App Store
                 latestVersion = nil
                 hasUpdate = false
                 errorMessage = "App 尚未上架 App Store"
@@ -145,9 +146,7 @@ class AppUpdateService: ObservableObject {
 
     /// 打开 App Store 页面
     func openAppStore() {
-        // 如果有检测到的 URL，使用它；否则使用 App ID 构建 URL（需要在上架后填入真实 App ID）
-        // 格式: https://apps.apple.com/cn/app/idXXXXXXXXXX，目前使用通用搜索链接
-        guard let url = appStoreURL ?? URL(string: "https://apps.apple.com/cn/app/\(AppInfo.bundleID)") else { return }
+        guard let url = appStoreURL ?? URL(string: "https://apps.apple.com/app/id\(Self.appStoreID)") else { return }
         #if os(iOS)
         UIApplication.shared.open(url)
         #elseif os(macOS)

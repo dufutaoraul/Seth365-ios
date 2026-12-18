@@ -34,6 +34,7 @@ struct ContentView: View {
     @State private var toast: String?
     @State private var isReady = false
     @State private var showSplash = true
+    @State private var dismissedUpdateVersion: String?
     @StateObject private var updateService = AppUpdateService.shared
 
     var body: some View {
@@ -49,7 +50,14 @@ struct ContentView: View {
                     case 2:
                         SettingsView()
                     default:
-                        todayPage
+                        VStack(spacing: 0) {
+                            if updateService.hasUpdate,
+                               let latest = updateService.latestVersion,
+                               dismissedUpdateVersion != latest {
+                                updateBanner(latest: latest)
+                            }
+                            todayPage
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -89,6 +97,9 @@ struct ContentView: View {
             if now != todayDate {
                 todayDate = now
                 if case .day(let d, _, _) = route, d == now { route = .today }
+            }
+            if updateService.lastCheckTime == nil || Date().timeIntervalSince(updateService.lastCheckTime!) > 12 * 3600 {
+                Task { await updateService.checkForUpdate() }
             }
         }
         .onChange(of: isReady) { newValue in
@@ -158,6 +169,44 @@ struct ContentView: View {
         drawToken = UUID()
         route = .day(date: result.date, source: .drawn, kind: result.kind)
         selectedTab = 0
+    }
+
+    private func updateBanner(latest: String) -> some View {
+        HStack(spacing: 8) {
+            Button(action: { updateService.openAppStore() }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .oracleFont(13, .semibold)
+                        .foregroundColor(Oracle.goldBright)
+                    Text("发现新版本 \(latest) · 点此更新")
+                        .oracleFont(13, .medium)
+                        .foregroundColor(Oracle.goldBright)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button(action: { dismissedUpdateVersion = latest }) {
+                Image(systemName: "xmark")
+                    .oracleFont(11, .semibold)
+                    .foregroundColor(Oracle.inkSoft)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Oracle.panel)
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Oracle.gold.opacity(0.6), lineWidth: 1))
+        )
+        .padding(.horizontal, 22)
+        .padding(.top, 6)
     }
 
     private func showToast(_ text: String) {
