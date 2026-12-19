@@ -205,8 +205,8 @@ struct OracleCardBack: View {
                 GeometryReader { geo in
                     let isLandscape = geo.size.width > geo.size.height
                     ZStack(alignment: .bottom) {
-                        if isLandscape {
-                            // 横版容器：模糊放大铺满做底，居中完整展示竖版品牌牌背，不裁切 Logo 与口号
+                        if !compact && isLandscape {
+                            // 横版主牌容器：模糊放大铺满做底，居中完整展示竖版品牌牌背，不裁切 Logo 与口号
                             Image(uiImage: img)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)

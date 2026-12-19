@@ -1,79 +1,43 @@
-# 云端 Mac 编译检查：只验证代码能编过，不签名、不上传
+# 云端 Mac 编译检查：iOS 与 macOS 均在 xcode-27 下做快速编译与资源断言（不签名、不上传）
+# 模拟器 UI 截图由 store-shots.yml 在稳定的 macos-15 上并行执行，避免 xcode-27 模拟器超时。
 name: build-check
 on:
   push:
     branches: [v2027]
   workflow_dispatch:
 jobs:
-  build:
+  build-ios:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Xcode 版本
         run: xcodebuild -version && xcodebuild -list -project Seth365.xcodeproj
-      - name: 编译（模拟器，不签名）
+      - name: 编译（iOS 模拟器，不签名）
         run: |
           set -o pipefail
           xcodebuild -project Seth365.xcodeproj -target Seth365 -sdk iphonesimulator \
             -configuration Debug build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error|warning: unre|BUILD|\*\*" || true
           grep -q "BUILD SUCCEEDED" build.log
-      - name: 模拟器里装上、打开、截图
+      - name: 校验包体积与资源（壁纸 / 12 款牌背 / 无散落图片）
         run: |
-          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP" "$APP/Wallpapers" "$APP/CardBacks"; echo "CardBacks 数量（应为 12）：$(ls "$APP/CardBacks" | wc -l)"; echo "包根目录散落的图片数（应为 0）：$(find "$APP" -maxdepth 1 \( -name "*.webp" -o -name "*.heic" \) | wc -l)"
-          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]( Pro)? \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          [ -z "$DEV" ] && DEV=$(xcrun simctl list devices available | grep -E "iPhone .*\(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-          echo "模拟器 $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
-          xcrun simctl install "$DEV" "$APP"
-          mkdir -p shots
-          B=com.futuremind2075.Seth365
-          shot() { name=$1; shift; xcrun simctl terminate "$DEV" $B 2>/dev/null || true; xcrun simctl launch "$DEV" $B "$@"; sleep 14; xcrun simctl io "$DEV" screenshot "shots/$name.png"; }
-          # 「每日一牌」页签：0 今日一牌、1 牌册、2 设置
-          # 新用户：今日牌背未翻（第一张，必须最先截，之后今天就算翻过了）、翻开后、抽一张、牌册、设置
-          shot new-today-back -uiHoldBack YES
-          shot new-today
-          shot new-draw -uiAutoDraw YES
-          shot new-album -uiTab 1
-          shot new-album-back1 -uiTab 1 -uiMonthBack 1
-          shot new-settings -uiTab 2
-          # 老用户（用启动参数冒充已判定为老用户）：牌册往前翻 12 个月、设置页、抽一张
-          shot old-album-back12 -isLegacyUser YES -uiTab 1 -uiMonthBack 12
-          shot old-settings -isLegacyUser YES -uiTab 2
-          shot old-draw -isLegacyUser YES -uiAutoDraw YES
-          # 2027 年的图（webp）能不能读出来；老用户联网看 2026 年 6 月的图
-          shot y2027-jan5 -uiTodayDate 2027-01-05
-          shot y2027-feb17 -uiTodayDate 2027-02-17
-          shot old-2026-jun15-online -isLegacyUser YES -uiTodayDate 2026-06-15
-          # 系统大字体（辅助功能 XL），看有没有字被裁、按钮折行
-          BIG="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL"
-          shot big-today $BIG
-          shot big-album $BIG -uiTab 1
-          shot big-settings $BIG -uiTab 2
-          # 中文界面（模拟器默认是英文，上面那些都是英文界面）
-          ZH='-AppleLanguages (zh-Hans)'
-          shot zh-today $ZH
-          shot zh-draw $ZH -uiAutoDraw YES
-          shot zh-album $ZH -uiTab 1
-          shot zh-settings $ZH -uiTab 2
-          shot zh-flip-picker $ZH -uiTab 2 -uiFlipSoundPicker YES
-          shot zh-cardback-picker $ZH -uiTab 2 -uiCardBackPicker YES
-          shot en-settings -AppleLanguages "(en)" -uiTab 2
-          shot en-flip-picker -AppleLanguages "(en)" -uiTab 2 -uiFlipSoundPicker YES
-          shot zh-big-today $ZH $BIG
-          shot zh-big-album $ZH $BIG -uiTab 1
-      - name: 留下截图
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1)
+          echo "APP=$APP"
+          du -sh "$APP" "$APP/Wallpapers" "$APP/CardBacks"
+          CB_COUNT=$(find "$APP/CardBacks" -type f -name "*.webp" | wc -l | tr -d ' ')
+          LOOSE_COUNT=$(find "$APP" -maxdepth 1 \( -name "*.webp" -o -name "*.heic" \) | wc -l | tr -d ' ')
+          echo "CardBacks 数量（应为 12）：$CB_COUNT"
+          echo "包根目录散落的图片数（应为 0）：$LOOSE_COUNT"
+          [ "$CB_COUNT" -eq 12 ] || { echo "ERROR: CardBacks count is $CB_COUNT, expected 12"; exit 1; }
+          [ "$LOOSE_COUNT" -eq 0 ] || { echo "ERROR: Found $LOOSE_COUNT loose images in app root"; exit 1; }
       - name: 留下完整日志
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build.log
-  # 苹果电脑版：同一工程按 macOS SDK 编一遍（不签名），只看能不能编过
+
+  # 苹果电脑版：同一工程按 macOS SDK 编一遍（不签名）并截图、打未签名 dmg 供查验
   build-macos:
     runs-on: xcode-27
     timeout-minutes: 40
@@ -89,7 +53,7 @@ jobs:
         continue-on-error: true
         run: |
           APP=$(find build -name "Seth365.app" -path "*Debug*" -not -path "*iphone*" | head -1); echo "$APP"
-          du -sh "$APP" "$APP/Contents/Resources/Wallpapers" || true
+          du -sh "$APP" "$APP/Contents/Resources/Wallpapers" "$APP/Contents/Resources/CardBacks" || true
           codesign --force --deep -s - "$APP"
           mkdir -p shots-mac
           open "$APP" --args -uiTab 0; sleep 15; screencapture -x shots-mac/mac-today.png
@@ -118,7 +82,6 @@ jobs:
         with:
           name: build-log-macos
           path: build-macos.log
-      # 苹果电脑安装包：正式配置编一遍，做成 dmg 留在这次运行的产物里（没有开发者签名，不上传任何地方）
       - name: 打苹果电脑安装包（dmg，未签名）
         run: |
           set -o pipefail

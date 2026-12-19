@@ -21,26 +21,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                // MARK: - 翻牌声
+                // MARK: - 牌背样式 & 翻牌声
                 Section {
-                    // 一行「翻牌声 · 当前选项」，点开是选择列表
-                    Button(action: { showFlipSoundPicker = true }) {
-                        HStack {
-                            Text("settings.flip_sound".localized)
-                                .foregroundColor(Oracle.ink)
-                                .lineLimit(1)
-                            Spacer(minLength: 8)
-                            Text(userDefaults.flipSoundChoice.localizedName)
-                                .foregroundColor(Oracle.inkSoft)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(Oracle.inkFaint)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
                     // 一行「牌背样式 · 当前选项」，点开是「十二月令」12 款牌背选择页
                     Button(action: { showCardBackPicker = true }) {
                         HStack(spacing: 10) {
@@ -54,6 +36,24 @@ struct SettingsView: View {
                                 .foregroundColor(Oracle.inkSoft)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundColor(Oracle.inkFaint)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    // 一行「翻牌声 · 当前选项」，点开是选择列表（说明文字紧贴此行）
+                    Button(action: { showFlipSoundPicker = true }) {
+                        HStack {
+                            Text("settings.flip_sound".localized)
+                                .foregroundColor(Oracle.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(userDefaults.flipSoundChoice.localizedName)
+                                .foregroundColor(Oracle.inkSoft)
+                                .lineLimit(1)
                             Image(systemName: "chevron.right")
                                 .font(.caption)
                                 .foregroundColor(Oracle.inkFaint)
