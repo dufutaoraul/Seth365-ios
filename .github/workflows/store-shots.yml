@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 jobs:
   screenshots:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -62,8 +62,8 @@ jobs:
             xcrun simctl shutdown "$DEV" || true
           }
 
-          IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] Pro Max \(" | sort -V | tail -1 || true)
-          [ -z "$IPHONE_LINE" ] && IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] (Plus|Pro) \(" | sort -V | tail -1 || true)
+          IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9] Pro Max \(" | sort -V | tail -1 || true)
+          [ -z "$IPHONE_LINE" ] && IPHONE_LINE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9] (Plus|Pro) \(" | sort -V | tail -1 || true)
           IPAD_LINE=$(xcrun simctl list devices available | grep -E "iPad Pro (13-inch|12\.9-inch)" | sort -V | tail -1 || true)
           [ -z "$IPAD_LINE" ] && IPAD_LINE=$(xcrun simctl list devices available | grep -E "iPad (Air 13-inch|Pro)" | sort -V | tail -1 || true)
 
