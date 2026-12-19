@@ -20,7 +20,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
       - name: 模拟器里装上、打开、截图
         run: |
-          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP" "$APP/Wallpapers"; echo "包根目录散落的图片数（应为 0）：$(find "$APP" -maxdepth 1 \( -name "*.webp" -o -name "*.heic" \) | wc -l)"
+          APP=$(find build -name "Seth365.app" -path "*iphonesimulator*" | head -1); echo "$APP"; du -sh "$APP" "$APP/Wallpapers" "$APP/CardBacks"; echo "CardBacks 数量（应为 12）：$(ls "$APP/CardBacks" | wc -l)"; echo "包根目录散落的图片数（应为 0）：$(find "$APP" -maxdepth 1 \( -name "*.webp" -o -name "*.heic" \) | wc -l)"
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]( Pro)? \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           [ -z "$DEV" ] && DEV=$(xcrun simctl list devices available | grep -E "iPhone .*\(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           echo "模拟器 $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
@@ -56,6 +56,7 @@ jobs:
           shot zh-album $ZH -uiTab 1
           shot zh-settings $ZH -uiTab 2
           shot zh-flip-picker $ZH -uiTab 2 -uiFlipSoundPicker YES
+          shot zh-cardback-picker $ZH -uiTab 2 -uiCardBackPicker YES
           shot en-settings -AppleLanguages "(en)" -uiTab 2
           shot en-flip-picker -AppleLanguages "(en)" -uiTab 2 -uiFlipSoundPicker YES
           shot zh-big-today $ZH $BIG
@@ -98,6 +99,8 @@ jobs:
           open "$APP" --args -uiTab 2; sleep 12; screencapture -x shots-mac/mac-settings.png
           osascript -e 'quit app "Seth365"' || true; sleep 2
           open "$APP" --args -uiTab 2 -uiFlipSoundPicker YES; sleep 12; screencapture -x shots-mac/mac-flip-picker.png
+          osascript -e 'quit app "Seth365"' || true; sleep 2
+          open "$APP" --args -uiTab 2 -uiCardBackPicker YES; sleep 12; screencapture -x shots-mac/mac-cardback-picker.png
           osascript -e 'quit app "Seth365"' || true; sleep 2
           open "$APP" --args -uiTab 0 -AppleLanguages '(zh-Hans)'; sleep 15; screencapture -x shots-mac/mac-today-zh.png
           osascript -e 'quit app "Seth365"' || true; sleep 2

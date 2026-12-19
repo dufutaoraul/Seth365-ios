@@ -30,6 +30,7 @@ class UserDefaultsManager: ObservableObject {
         static let wallpaperVersion = "wallpaperVersion"
         static let isLegacyUser = "isLegacyUser"
         static let flipSoundChoice = "flipSoundChoice"
+        static let cardBackChoice = "cardBackChoice"
 
         /// 旧版（2026 年版）写过的键：只要有任意一个存在，就说明升级前装过旧版
         static let legacyMarkerKeys = [
@@ -134,6 +135,15 @@ class UserDefaultsManager: ObservableObject {
         }
     }
 
+    // MARK: - 牌背样式
+
+    /// 牌背样式选哪个（默认跟随当月自动换；01..12 = 固定某月）。字符串存 CardBackChoice 的 rawValue
+    @Published var cardBackChoice: CardBackChoice {
+        didSet {
+            defaults.set(cardBackChoice.rawValue, forKey: Keys.cardBackChoice)
+        }
+    }
+
     // MARK: - 显示模式
 
     /// 壁纸显示模式
@@ -230,6 +240,18 @@ class UserDefaultsManager: ObservableObject {
         // 加载翻牌声选项（默认：纸牌）
         self.flipSoundChoice = defaults.string(forKey: Keys.flipSoundChoice).flatMap(FlipSoundChoice.init(rawValue:)) ?? .card
 
+        // 加载牌背样式选项（默认：跟随当月自动换）
+        #if DEBUG
+        if let debugCardBack = defaults.string(forKey: "uiCardBack"),
+           let debugChoice = CardBackChoice(rawValue: debugCardBack) {
+            self.cardBackChoice = debugChoice
+        } else {
+            self.cardBackChoice = defaults.string(forKey: Keys.cardBackChoice).flatMap(CardBackChoice.init(rawValue:)) ?? .auto
+        }
+        #else
+        self.cardBackChoice = defaults.string(forKey: Keys.cardBackChoice).flatMap(CardBackChoice.init(rawValue:)) ?? .auto
+        #endif
+
         // 加载显示模式（默认：模糊背景）
         if let savedMode = defaults.string(forKey: Keys.displayMode),
            let mode = WallpaperDisplayMode(rawValue: savedMode) {
@@ -254,6 +276,7 @@ class UserDefaultsManager: ObservableObject {
         defaults.removeObject(forKey: Keys.switchRandomIndex)
         defaults.removeObject(forKey: Keys.displayMode)
         defaults.removeObject(forKey: Keys.flipSoundChoice)
+        defaults.removeObject(forKey: Keys.cardBackChoice)
         // 注意：不清除 wallpaperVersion，避免重复下载
         // 注意：不清除 isLegacyUser，新老用户身份一经判定永久不变
 
@@ -265,6 +288,7 @@ class UserDefaultsManager: ObservableObject {
         switchRandomIndex = true
         displayMode = .blurBackground
         flipSoundChoice = .card
+        cardBackChoice = .auto
     }
 }
 

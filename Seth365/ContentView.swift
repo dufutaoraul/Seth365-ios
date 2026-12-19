@@ -284,7 +284,7 @@ struct SplashView: View {
             VStack(spacing: 26) {
                 Spacer()
 
-                OracleCardBack(corner: 12)
+                OracleCardBack(date: AppClock.today, corner: 12)
                     .frame(width: 96, height: 170)
                     .shadow(color: Oracle.gold.opacity(isAnimating ? 0.45 : 0.15), radius: 24)
                     .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: isAnimating)

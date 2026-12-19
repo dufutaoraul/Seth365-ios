@@ -185,14 +185,80 @@ private struct SeededRandom {
 
 // MARK: - 牌背
 
-/// 牌背：深蓝渐变、烫金双线边框、八芒徽记，牌底一行小字（大牌是「365」，牌册里是日期）
-/// compact = 牌册里的小牌：徽记缩小上移，给牌底的日期数字让位
+/// 牌背：优先展示「十二月令」心灵家园专属牌背（跟随当月自动换或手动 12 选 1）；
+/// 若图片缺失则兜底使用原深蓝渐变 + 烫金八芒星绘制。
+/// compact = 牌册里的小牌 / 缩略槽：使用小分辨率缓存，若带 label 则在底部压暗条显示清晰日期。
 struct OracleCardBack: View {
+    var date: Date = AppClock.today
     var corner: CGFloat = 14
     var label: String? = "365"
     var compact = false
+    var overrideMonth: Int? = nil
+
+    @ObservedObject private var userDefaults = UserDefaultsManager.shared
 
     var body: some View {
+        let month = overrideMonth ?? userDefaults.cardBackChoice.resolvedMonth(for: date)
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        Group {
+            if let img = CardBackStore.shared.image(forMonth: month, maxPixel: compact ? 200 : 0) {
+                GeometryReader { geo in
+                    let isLandscape = geo.size.width > geo.size.height
+                    ZStack(alignment: .bottom) {
+                        if isLandscape {
+                            // 横版容器：模糊放大铺满做底，居中完整展示竖版品牌牌背，不裁切 Logo 与口号
+                            Image(uiImage: img)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .blur(radius: 18)
+                                .scaleEffect(1.15)
+                                .clipped()
+                            Color.black.opacity(0.28)
+                            Image(uiImage: img)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: geo.size.width, height: geo.size.height)
+                        } else {
+                            Image(uiImage: img)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .clipped()
+                        }
+
+                        if compact, let label, !label.isEmpty {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0),
+                                    .init(color: .black.opacity(0.62), location: 0.45),
+                                    .init(color: .black.opacity(0.86), location: 1)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 28)
+
+                            Text(label)
+                                .oracleFont(11, .semibold, serif: true)
+                                .foregroundColor(Oracle.goldBright)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .padding(.bottom, 4)
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                }
+                .clipShape(shape)
+                .overlay(shape.stroke(Oracle.gold.opacity(compact ? 0.55 : 0.85), lineWidth: compact ? 0.8 : 1.5))
+            } else {
+                fallbackCanvas
+                    .clipShape(shape)
+            }
+        }
+    }
+
+    private var fallbackCanvas: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(colors: [Oracle.cardBackTop, Oracle.cardBackBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
             Canvas { context, size in
@@ -232,7 +298,6 @@ struct OracleCardBack: View {
                     .padding(.bottom, compact ? 4 : 18)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
 }
 

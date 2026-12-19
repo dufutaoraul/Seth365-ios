@@ -216,7 +216,7 @@ struct AlbumView: View {
             .contentShape(shape)
             .onTapGesture { onDayTap(date) }
         case .locked:
-            OracleCardBack(corner: 6, label: "\(day)", compact: true)
+            OracleCardBack(date: date, corner: 6, label: "\(day)", compact: true)
                 .contentShape(shape)
                 .onTapGesture { lockedDate = date }
         case .test:

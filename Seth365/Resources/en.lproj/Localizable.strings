@@ -261,3 +261,33 @@
 "display_mode.blurBackground" = "Blurred background";
 "save.downloads.done" = "Saved to the Downloads folder";
 "settings.flip_sound.hint_mac" = "Tap to preview.";
+
+/* 12 Monthly Spiritual Oasis Card Backs (2026-12-19) */
+"settings.card_back" = "Card back";
+"settings.card_back.fixed_section" = "Or pin one (choose from 12)";
+"card_back.auto" = "Auto (Monthly)";
+"card_back.auto.desc" = "Automatically switches among 12 Spiritual Oasis monthly themes";
+"card_back.01" = "Jan · Ivory Cotton";
+"card_back.02" = "Feb · Walnut Brass";
+"card_back.03" = "Mar · Celadon Glaze";
+"card_back.04" = "Apr · Warm Jade Clay";
+"card_back.05" = "May · Dawn Pearl";
+"card_back.06" = "Jun · Emerald Velvet";
+"card_back.07" = "Jul · Solar Amber";
+"card_back.08" = "Aug · Starlit Night";
+"card_back.09" = "Sep · Mist Ink Cloud";
+"card_back.10" = "Oct · Mystic Glass";
+"card_back.11" = "Nov · Oasis Classic";
+"card_back.12" = "Dec · Obsidian Gold";
+"card_back.theme.01" = "Canvas of Reality";
+"card_back.theme.02" = "Furniture of Beliefs";
+"card_back.theme.03" = "Truth of Emotion";
+"card_back.theme.04" = "Living Flesh";
+"card_back.theme.05" = "Grace & Innocence";
+"card_back.theme.06" = "Climate of Beliefs";
+"card_back.theme.07" = "Point of Power";
+"card_back.theme.08" = "Natural Hypnosis";
+"card_back.theme.09" = "Inner Storms";
+"card_back.theme.10" = "Dream Laboratory";
+"card_back.theme.11" = "Probable Selves";
+"card_back.theme.12" = "Radical Affirmation";

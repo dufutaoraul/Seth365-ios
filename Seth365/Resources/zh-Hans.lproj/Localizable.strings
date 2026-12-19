@@ -261,3 +261,33 @@
 "display_mode.blurBackground" = "模糊背景";
 "save.downloads.done" = "已保存到「下载」文件夹";
 "settings.flip_sound.hint_mac" = "点一下可以试听。";
+
+/* 十二月令 12 款心灵家园牌背（2026-12-19） */
+"settings.card_back" = "牌背样式";
+"settings.card_back.fixed_section" = "或固定一款（12 选 1）";
+"card_back.auto" = "跟随当月自动换";
+"card_back.auto.desc" = "默认按当前月份自动切换 12 款心灵家园主题牌背";
+"card_back.01" = "1月 · 象牙棉纸";
+"card_back.02" = "2月 · 胡桃黄铜";
+"card_back.03" = "3月 · 宋瓷天青";
+"card_back.04" = "4月 · 暖玉陶脂";
+"card_back.05" = "5月 · 晨曦贝母";
+"card_back.06" = "6月 · 祖母绿绒";
+"card_back.07" = "7月 · 盛夏炽金";
+"card_back.08" = "8月 · 暗夜星穹";
+"card_back.09" = "9月 · 青岚云影";
+"card_back.10" = "10月 · 秘境琉璃";
+"card_back.11" = "11月 · 玉翠鎏金";
+"card_back.12" = "12月 · 黑曜流金";
+"card_back.theme.01" = "实相的画布";
+"card_back.theme.02" = "信念的家具";
+"card_back.theme.03" = "情绪的真相";
+"card_back.theme.04" = "活生生的血肉";
+"card_back.theme.05" = "恩宠与无罪";
+"card_back.theme.06" = "信念的气候";
+"card_back.theme.07" = "当下是威力之点";
+"card_back.theme.08" = "自然催眠术";
+"card_back.theme.09" = "内在风暴与天气";
+"card_back.theme.10" = "梦境实验室";
+"card_back.theme.11" = "可能的你与同时性";
+"card_back.theme.12" = "彻底的肯定";

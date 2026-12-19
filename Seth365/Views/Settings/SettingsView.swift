@@ -15,6 +15,8 @@ struct SettingsView: View {
     /// 翻牌声选择列表是否打开。调试包可用启动参数 -uiFlipSoundPicker YES：
     /// 先正常显示设置页，1 秒后再像用户点了那一行一样推进列表页（云端截图自查用）
     @State private var showFlipSoundPicker = false
+    /// 牌背样式选择页是否打开（调试包可用 -uiCardBackPicker YES 自动推入截图）
+    @State private var showCardBackPicker = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +33,27 @@ struct SettingsView: View {
                             Text(userDefaults.flipSoundChoice.localizedName)
                                 .foregroundColor(Oracle.inkSoft)
                                 .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundColor(Oracle.inkFaint)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    // 一行「牌背样式 · 当前选项」，点开是「十二月令」12 款牌背选择页
+                    Button(action: { showCardBackPicker = true }) {
+                        HStack(spacing: 10) {
+                            OracleCardBack(date: AppClock.today, corner: 3, label: nil, compact: true)
+                                .frame(width: 18, height: 32)
+                            Text("settings.card_back".localized)
+                                .foregroundColor(Oracle.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(userDefaults.cardBackChoice.localizedName)
+                                .foregroundColor(Oracle.inkSoft)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                             Image(systemName: "chevron.right")
                                 .font(.caption)
                                 .foregroundColor(Oracle.inkFaint)
@@ -270,11 +293,18 @@ struct SettingsView: View {
             .navigationDestination(isPresented: $showFlipSoundPicker) {
                 FlipSoundPickerView()
             }
+            .navigationDestination(isPresented: $showCardBackPicker) {
+                CardBackPickerView()
+            }
             #if DEBUG
             .task {
-                guard UserDefaults.standard.bool(forKey: "uiFlipSoundPicker") else { return }
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                showFlipSoundPicker = true
+                if UserDefaults.standard.bool(forKey: "uiCardBackPicker") {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    showCardBackPicker = true
+                } else if UserDefaults.standard.bool(forKey: "uiFlipSoundPicker") {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    showFlipSoundPicker = true
+                }
             }
             #endif
             #if os(iOS)
@@ -522,5 +552,181 @@ struct FlipSoundPickerView: View {
         }
         .scrollContentBackground(.hidden)
         .background(OracleSky())
+    }
+}
+
+// MARK: - 牌背样式选择页（「十二月令」12 款心灵家园专属牌背）
+
+struct CardBackPickerView: View {
+    @ObservedObject private var userDefaults = UserDefaultsManager.shared
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
+
+    var body: some View {
+        #if os(macOS)
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: { dismiss() }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("settings.title".localized)
+                        .oracleFont(14)
+                        .lineLimit(1)
+                }
+                .foregroundColor(Oracle.goldBright)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+                .overlay(Capsule().stroke(Oracle.gold.opacity(0.5), lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            content
+        }
+        .background(OracleSky())
+        .navigationTitle("settings.card_back".localized)
+        #else
+        content
+            .navigationTitle("settings.card_back".localized)
+            .inlineNavigationTitle()
+        #endif
+    }
+
+    private var content: some View {
+        let autoMonth = CardBackChoice.auto.resolvedMonth(for: AppClock.today)
+        let isAuto = userDefaults.cardBackChoice == .auto
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                // 顶部：跟随当月自动换
+                Button(action: { userDefaults.cardBackChoice = .auto }) {
+                    HStack(spacing: 14) {
+                        previewThumbnail(month: autoMonth, maxPixel: 360, corner: 8)
+                            .frame(width: 48, height: 85)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(isAuto ? Oracle.goldBright : Oracle.gold.opacity(0.5), lineWidth: isAuto ? 1.8 : 0.8)
+                            )
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("card_back.auto".localized)
+                                .oracleFont(16, .semibold)
+                                .foregroundColor(isAuto ? Oracle.goldBright : Oracle.ink)
+                                .lineLimit(1)
+                            Text("card_back.auto.desc".localized)
+                                .oracleFont(12)
+                                .foregroundColor(Oracle.inkSoft)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .multilineTextAlignment(.leading)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        if isAuto {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 22))
+                                .foregroundColor(Oracle.goldBright)
+                        } else {
+                            Image(systemName: "circle")
+                                .font(.system(size: 22))
+                                .foregroundColor(Oracle.inkFaint.opacity(0.6))
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Oracle.panel)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(isAuto ? Oracle.goldBright : Oracle.panelLine, lineWidth: isAuto ? 1.5 : 1)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                // 分区标题
+                Text("settings.card_back.fixed_section".localized)
+                    .oracleFont(13, .semibold)
+                    .foregroundColor(Oracle.gold)
+                    .padding(.top, 4)
+                    .padding(.leading, 2)
+
+                // 12 款 3 列网格
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(CardBackChoice.monthlyCases) { choice in
+                        let selected = userDefaults.cardBackChoice == choice
+                        let m = choice.fixedMonth ?? 1
+                        Button(action: { userDefaults.cardBackChoice = choice }) {
+                            VStack(spacing: 6) {
+                                Color.clear
+                                    .aspectRatio(9.0 / 16.0, contentMode: .fit)
+                                    .overlay {
+                                        previewThumbnail(month: m, maxPixel: 360, corner: 10)
+                                    }
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .stroke(selected ? Oracle.goldBright : Oracle.gold.opacity(0.32), lineWidth: selected ? 2.2 : 0.8)
+                                    )
+                                    .overlay(alignment: .topTrailing) {
+                                        if selected {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.system(size: 18, weight: .bold))
+                                                .foregroundColor(Oracle.goldBright)
+                                                .background(Circle().fill(Oracle.nightDeep).padding(2))
+                                                .padding(5)
+                                        }
+                                    }
+                                    .shadow(color: .black.opacity(selected ? 0.5 : 0.3), radius: selected ? 8 : 4, y: 3)
+
+                                VStack(spacing: 2) {
+                                    Text(choice.localizedName)
+                                        .oracleFont(12, selected ? .semibold : .medium)
+                                        .foregroundColor(selected ? Oracle.goldBright : Oracle.ink)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    if let theme = choice.localizedTheme {
+                                        Text(theme)
+                                            .oracleFont(10)
+                                            .foregroundColor(Oracle.inkFaint)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.7)
+                                    }
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+        }
+        .background(OracleSky())
+    }
+
+    @ViewBuilder
+    private func previewThumbnail(month: Int, maxPixel: Int, corner: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        if let img = CardBackStore.shared.image(forMonth: month, maxPixel: maxPixel) {
+            Image(uiImage: img)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .clipped()
+                .clipShape(shape)
+        } else {
+            Oracle.cardBackTop
+                .clipShape(shape)
+        }
     }
 }

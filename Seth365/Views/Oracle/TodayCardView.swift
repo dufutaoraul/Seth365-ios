@@ -179,7 +179,7 @@ struct TodayCardView: View {
                     .frame(width: size.width * 1.25, height: size.height * 1.1)
                 OracleFlipCard(
                     angle: flipped ? 180 : 0,
-                    back: OracleCardBack(corner: 16),
+                    back: OracleCardBack(date: date, corner: 16),
                     front: OracleCardFace(image: mainLoadedKey == selected.cacheKey ? mainImage : nil, corner: 16, borderWidth: 2)
                 )
                 .frame(width: size.width, height: size.height)
@@ -233,7 +233,7 @@ struct TodayCardView: View {
                             .aspectRatio(contentMode: .fill)
                             .opacity(isSel ? 1 : 0.55)
                     } else {
-                        Oracle.cardBackTop
+                        OracleCardBack(date: date, corner: 4, label: nil, compact: true)
                     }
                 }
                 .frame(width: portrait ? 28 : 34, height: portrait ? 50 : 20)
